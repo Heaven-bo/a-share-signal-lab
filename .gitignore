@@ -1,0 +1,26 @@
+.DS_Store
+.env
+backend/.venv/
+backend/data/
+frontend/node_modules/
+frontend/dist/
+__pycache__/
+*.py[cod]
+
+
+ticks/
+
+# Local builds, private settings and market data
+/radar-site/
+*.tsbuildinfo
+/frontend/vite.config.js
+/frontend/vite.config.d.ts
+.env.*
+!.env.example
+*.db
+*.db-*
+*.sqlite*
+*.pem
+*.key
+*.log
+/github-init.sh
