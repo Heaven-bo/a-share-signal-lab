@@ -7,6 +7,8 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
+ARG BUILD_REVISION=local
+ENV BUILD_REVISION=$BUILD_REVISION
 RUN mkdir -p /app/data
 
 EXPOSE 8000

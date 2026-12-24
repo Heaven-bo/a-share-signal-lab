@@ -105,3 +105,24 @@ main { max-width: 1440px; min-height: 100vh; margin: auto; padding: 0 36px 28px;
 .lab thead th{position:sticky;top:0;background:#12233b;z-index:1}
 .lab p[role=alert]{color:#ff947c}
 @media(max-width:740px){.labstats{grid-template-columns:repeat(2,1fr)}.lab{padding:12px}.labstats b{font-size:19px}}
+
+.routebar{display:flex;gap:6px;overflow:auto;padding:12px 0;position:sticky;top:0;background:#081525;z-index:5}
+.routebar a{color:#acbed7;white-space:nowrap;padding:10px 15px;text-decoration:none;font-size:14px;border-radius:8px}
+.routebar a[aria-current],.routebar a:hover{background:#163e44;color:#84f8da}
+.lab a,.lab summary{color:#71dbd0;cursor:pointer}
+.lab details{margin:16px 0 26px}
+.params{border:0;padding:12px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));width:100%;gap:18px;align-items:end}
+.params label,.params>div{display:grid;gap:6px;color:#afc1da;font-size:13px}
+.lab .params input,.params select{width:100%;min-width:0;border:1px solid #294262;border-radius:7px;padding:10px;color:#eef4ff;background:#102239;color-scheme:dark}
+.lab .params button{padding:11px}
+.lab:has(.picker){overflow:visible}
+.picker{position:relative;display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%;min-width:0}
+.lab .picker input{width:190px;max-width:100%}
+.params .picker input{width:100%}
+.picker>small{position:absolute;top:100%;font-size:11px;color:#74ead0}
+.choices{position:absolute;top:calc(100% + 5px);left:0;z-index:8;max-height:260px;overflow:auto;background:#0d2137;border:1px solid #385775;border-radius:9px;padding:5px;box-shadow:0 16px 32px #0007;width:100%;min-width:min(215px,68vw)}
+.lab .choices button{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;border:none;text-align:left;background:transparent;white-space:nowrap;padding:10px 7px}
+.lab .choices button[aria-selected=true],.lab .choices button:hover{background:#164947;color:#a5ffeb}
+.choices small{overflow:hidden;text-overflow:ellipsis;color:#92adc9}
+.choices [role=status]{display:block;padding:12px;color:#bbcfe3;font-size:13px}
+@media(max-width:650px){.params>div{grid-column:1/-1}.params .choices{min-width:100%}}

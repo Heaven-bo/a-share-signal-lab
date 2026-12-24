@@ -1,0 +1,36 @@
+const {chromium}=require('playwright-core')
+const assert=require('node:assert/strict')
+;(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true})
+ try{
+  const page=await browser.newPage()
+  page.setDefaultTimeout(9000)
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.route('**/api/v1/symbols',route=>route.fulfill({json:[
+   {code:'600183',name:'生益科技',industry:'电子'},
+   {code:'600999',name:'生益样本',industry:'测试'}]}))
+  await page.route('https://fonts.googleapis.com/**',route=>route.abort())
+  await page.goto('http://127.0.0.1:8080/#research',{waitUntil:'domcontentloaded'})
+  const box=page.getByRole('combobox',{name:'股票名称或代码'})
+  await box.fill('生益')
+  await page.getByRole('option',{name:/生益科技/}).waitFor()
+  assert.equal(await page.getByRole('option').count(),2)
+  await box.press('ArrowDown')
+  await box.press('Enter')
+  await page.getByText(/当前个股 · 600999/).waitFor()
+  await box.fill('科技')
+  await page.getByRole('option',{name:/生益科技/}).click()
+  await page.getByText(/当前个股 · 600183/).waitFor()
+  await page.setViewportSize({width:390,height:844})
+  await page.getByRole('link',{name:'策略回测'}).click()
+  await box.fill('60018')
+  await page.getByRole('option',{name:/生益科技/}).click()
+  const next=page.waitForRequest(r=>r.url().includes('/api/v1/backtest?'))
+  await page.getByRole('button',{name:'运行回测'}).click()
+  assert.equal(new URL((await next).url()).searchParams.get('code'),'600183')
+  await page.getByRole('link',{name:'情绪与龙头'}).click()
+  await page.getByRole('heading',{name:'市场情绪周期'}).waitFor()
+  assert.deepEqual(errors,[])
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

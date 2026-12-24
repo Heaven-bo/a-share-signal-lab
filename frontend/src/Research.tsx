@@ -1,3 +1,4 @@
+import { StockPicker } from './StockPicker'
 import {useEffect,useState} from 'react'
 
 type Hit={first:boolean;returns:Record<number,number>;day:string;m:number;code:string;name:string;industry:string;move:number;score:number;multiple:number;n:number;net:number|null;price:number}
@@ -22,7 +23,7 @@ function Line({values}:{values:number[]}) {
  return <svg viewBox="0 0 400 58" preserveAspectRatio="none" style={{width:'100%',height:58}}><polyline stroke="#4de1bc" strokeWidth="2" fill="none" vectorEffect="non-scaling-stroke" points={values.map((v,i)=>[i*400/(values.length-1),54-(v-lo)*50].join(',')).join(' ')}/></svg>
 }
 export default function Research(){
- const [w,period]=useState(1),[code,select]=useState(''),[input,write]=useState('')
+ const [w,period]=useState(1),[code,select]=useState('')
  const [page,tab]=useState('异动时间轴'),[data,set]=useState<Result|null>(null)
  const [error,fail]=useState(''),[rev,reload]=useState(0),[busy,lock]=useState(false)
  const [replay,show]=useState<{m:number;pct:number}[]>([])
@@ -62,7 +63,7 @@ export default function Research(){
    show(await r.json())
   }catch{fail('分钟归档读取失败')}
  }
- function focus(c:string){day('');show([]);select(c);write(c);bars([]);set(null);tab('异动时间轴')}
+ function focus(c:string){if(c===code){tab('异动时间轴');return}day('');show([]);select(c);bars([]);set(null);tab('异动时间轴')}
  const mood=data?.mood
  const watched=(v:string)=>data?.watch.some(s=>s.code===v)
  const star=(v:string)=><button disabled={busy} onClick={()=>post('favorite?code='+v+'&add='+!watched(v))}>{watched(v)?'★ 移除':'☆ 自选'}</button>
@@ -74,7 +75,7 @@ export default function Research(){
   <div className="labstats"><div>情绪分 <b>{mood.score}</b></div><div>上涨占比 <b>{mood.breadth}%</b></div><div>强弱股占比差 <b>{mood.strong} pp</b></div><div>日内情绪走势<Line values={data!.trend.map(i=>i.score)}/></div></div>
   <p>情绪分由上涨占比（60%）及涨超 5% 与跌超 5% 的家数占比差（40%，每个百分点折算 5 分，以 50 为中点）合成。</p></>:<p>{data?'等待盘中连续采样。已有日线不会生成虚构的分钟记录。':'正在读取研究数据…'}</p>}
   <div className="labrow"><nav>{['异动时间轴','板块轮动','信号验证','我的自选','数据管理'].map(x=><button className={page===x?'chosen':''} key={x} onClick={()=>tab(x)}>{x}</button>)}</nav>
-  <form onSubmit={e=>{e.preventDefault();focus(input)}}><input aria-label="股票代码" placeholder="六位股票代码" pattern="[0-9]{6}" maxLength={6} required value={input} onChange={e=>write(e.target.value)}/><button>查档案</button></form></div>
+  <StockPicker initial={code} onPick={focus}/></div>
   {code&&<div className="labrow"><strong>当前个股 · {code}</strong>{star(code)}<button onClick={()=>focus('')}>返回全市场</button></div>}
   {data&&page==='异动时间轴'&&<>
   {code&&<><p>历史日线 · 未复权 · {prices.length?prices[0].day+' 至 '+prices[prices.length-1].day+' · '+prices.length+' 条':'暂无，请在数据管理中补齐'}</p>

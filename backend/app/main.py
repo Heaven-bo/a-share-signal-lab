@@ -14,6 +14,7 @@ from .collector import MarketCollector
 from .config import settings
 from .database import initialize_database
 from .tasks import maintenance, router
+from .terminal import VERSION, router as terminal_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 collector = MarketCollector()
@@ -34,11 +35,12 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="A 股强势信号雷达 API",
-    version="1.1.0",
+    version=VERSION,
     description="沪深主板涨停及涨幅超过 5% 股票的实时采集和历史复盘 API。",
     lifespan=lifespan,
 )
 app.include_router(router)
+app.include_router(terminal_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=list(settings.cors_origins),

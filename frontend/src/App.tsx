@@ -1,3 +1,4 @@
+import { Backtest, Cycle, Navigation, System, usePage } from './Terminal'
 import Research from "./Research"
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { axisText, chartTooltip, EChart, legendText, splitLine, tipCard } from './echart'
@@ -633,6 +634,7 @@ function MarketInsightPanel({ data, loading }: { data: MarketInsight | null; loa
 }
 
 export default function App() {
+  const page = usePage()
   const [data, setData] = useState<Dashboard | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -717,8 +719,9 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    if (page !== 'analysis') return
     void loadDragonPicks()
-  }, [loadDragonPicks])
+  }, [page, loadDragonPicks])
 
   const loadMicroCap = useCallback(async () => {
     setMicroCapLoading(true)
@@ -735,8 +738,9 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    if (page !== 'analysis') return
     void loadMicroCap()
-  }, [loadMicroCap])
+  }, [page, loadMicroCap])
 
   const loadActiveCap = useCallback(async () => {
     setActiveCapLoading(true)
@@ -753,10 +757,11 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    if (page !== 'analysis') return
     void loadActiveCap()
     const timer = window.setInterval(() => void loadActiveCap(), 60_000)
     return () => window.clearInterval(timer)
-  }, [loadActiveCap])
+  }, [page, loadActiveCap])
 
   const loadPredictions = useCallback(async () => {
     setPredictionsLoading(true)
@@ -772,8 +777,9 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    if (page !== 'analysis') return
     void loadPredictions()
-  }, [loadPredictions])
+  }, [page, loadPredictions])
 
   const loadMarketInsight = useCallback(async () => {
     setMarketInsightLoading(true)
@@ -789,10 +795,11 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    if (page !== 'analysis' && page !== 'research') return
     void loadMarketInsight()
     const timer = window.setInterval(() => void loadMarketInsight(), 60_000)
     return () => window.clearInterval(timer)
-  }, [loadMarketInsight])
+  }, [page, loadMarketInsight])
 
   const syncIndustries = async () => {
     try {
@@ -823,13 +830,17 @@ export default function App() {
           <button className="refresh" onClick={refresh} disabled={refreshing || backfilling}>{refreshing ? '采集中…' : '立即更新'}</button>
         </div>
       </header>
-      <Research />
+      <Navigation page={page}/>
+      {page==='research' && <><Research/><Pulse flow={marketInsight?.capital_flow} loading={marketInsightLoading}/></>}
+      {page==='cycle' && <Cycle/>}
+      {page==='test' && <Backtest/>}
+      {page==='system' && <System/>}
 
       {error && <div className="notice error">{error}<button onClick={() => void load()}>重试</button></div>}
       {loading && <div className="loading">正在连接行情与分析服务…</div>}
       {!loading && data?.meta.status === 'waiting' && <div className="notice">{data.meta.message}</div>}
       {backfillResult && <div className="notice">历史回填完成：共 {backfillResult.inserted} 条日线快照 / {backfillResult.days} 个交易日，失败 {backfillResult.failed} 只股票。</div>}
-      {!loading && today && <>
+      {!loading && today && page==='overview' && <>
         <section className="hero">
           <div><p className="eyebrow">市场强度 / 主板全样本</p><h2>把盘中异动，沉淀为可验证的历史信号。</h2><p className="hero-copy">每分钟检查主板行情。系统记录首次出现时间、行业归属与完整市场横截面，持续计算强势广度、情绪偏离和次日复盘。</p></div>
           <div className="pulse-card"><p>涨停强度分</p><div className="gauge"><strong>{Math.round(mood)}</strong><span>/100</span></div><small>{data.comparison.available ? `涨停强度分位数 ${data.comparison.limit_up_percentile}%` : '待积累历史基线'}</small></div>
@@ -842,7 +853,7 @@ export default function App() {
           <article className="metric"><p>主板成交额</p><strong>{num(today.total_amount_billion, 0)}<em>亿</em></strong><span>全市场横截面快照</span></article>
         </section>
 
-        <Pulse flow={marketInsight?.capital_flow} loading={marketInsightLoading} />
+
         <section className="grid overview-grid">
           <article className="panel trend-panel"><div className="panel-heading"><div><p className="eyebrow">历史对比</p><h2>近期强势信号</h2></div><span className="muted">近 {data.meta.window_days} 个交易日</span></div><SignalChart history={data.history} />
             {data.comparison.available ? <div className="comparison-row"><div><span>涨停均值</span><strong>{data.comparison.limit_up_average}</strong></div><div><span>今日偏离</span><strong className={(data.comparison.limit_up_delta ?? 0) >= 0 ? 'rise' : 'fall'}>{data.comparison.limit_up_delta! >= 0 ? '+' : ''}{data.comparison.limit_up_delta}</strong></div><div><span>标准化强度</span><strong>{data.comparison.limit_up_z_score}σ</strong></div></div> : <p className="hint">{data.comparison.message}</p>}</article>
@@ -856,13 +867,15 @@ export default function App() {
 
         {data.recurring.length > 0 && <section className="panel recurring"><div className="panel-heading"><div><p className="eyebrow">持续性</p><h2>窗口内重复出现的强势股</h2></div><span className="muted">至少 2 个交易日入选</span></div><div className="chips">{data.recurring.map((item) => <div className="chip" key={item.code}><strong>{item.name}</strong><span>{item.code} · {item.industry}</span><b>{item.signal_days} 日信号 / {item.limit_up_days} 停</b></div>)}</div></section>}
         <SignalTable signals={data.signals} filter={filter} setFilter={setFilter} />
+      </>}
+      {page==='analysis' && today && <>
         <PredictionsPanel data={predictions} loading={predictionsLoading} />
         <MarketInsightPanel data={marketInsight} loading={marketInsightLoading} />
         <DragonPicksPanel data={dragonPicks} loading={dragonPicksLoading} />
         <MicroCapPanel data={microCap} loading={microCapLoading} />
         <ActiveCapPanel data={activeCap} loading={activeCapLoading} />
-        <footer>数据范围：沪深主板（不含创业板、科创板、北交所）。盘中数据会变化；本工具用于研究与复盘，不构成投资建议。</footer>
       </>}
+      <footer>数据范围：沪深主板（不含创业板、科创板、北交所）。盘中数据会变化；本工具用于研究与复盘，不构成投资建议。</footer>
     </main>
   )
 }
