@@ -1,3 +1,4 @@
+import Desk from './Desk'
 import { Backtest, Cycle, Navigation, System, usePage } from './Terminal'
 import Research from "./Research"
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -823,7 +824,7 @@ export default function App() {
     <main>
       <header className="topbar">
         <div className="brand"><span className="brand-mark">∿</span><div><p>AShare · Signal Lab</p><h1>A 股强势信号雷达</h1></div></div>
-        <div className="header-actions">
+        <div className={'header-actions '+(page==='system'?'showTools':'')}>
           <div className="live-status"><i />最近快照 <span>· {data?.meta.trade_date ?? '—'} {formatTime(today?.captured_at)}</span></div>
           <button className="backfill" onClick={backfill} disabled={backfilling || refreshing}>{backfilling ? '回填中…' : '短期回填'}</button>
           <button className="sync-industries" onClick={syncIndustries}>同步行业</button>
@@ -831,6 +832,7 @@ export default function App() {
         </div>
       </header>
       <Navigation page={page}/>
+      {['chart','heat','screen','opening','ladder','paper','quality'].includes(page.split('/')[0])&&<Desk page={page}/>}
       {page==='research' && <><Research/><Pulse flow={marketInsight?.capital_flow} loading={marketInsightLoading}/></>}
       {page==='cycle' && <Cycle/>}
       {page==='test' && <Backtest/>}
@@ -838,7 +840,7 @@ export default function App() {
 
       {error && <div className="notice error">{error}<button onClick={() => void load()}>重试</button></div>}
       {loading && <div className="loading">正在连接行情与分析服务…</div>}
-      {!loading && data?.meta.status === 'waiting' && <div className="notice">{data.meta.message}</div>}
+      {page==='overview' && !loading && data?.meta.status === 'waiting' && <div className="notice">{data.meta.message}</div>}
       {backfillResult && <div className="notice">历史回填完成：共 {backfillResult.inserted} 条日线快照 / {backfillResult.days} 个交易日，失败 {backfillResult.failed} 只股票。</div>}
       {!loading && today && page==='overview' && <>
         <section className="hero">

@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react'
-import { LineChart } from 'echarts/charts'
-import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
+import { LineChart, CandlestickChart, BarChart } from 'echarts/charts'
+import { DataZoomComponent, MarkPointComponent, GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
 import * as echarts from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
 import type { EChartsCoreOption } from 'echarts'
 
-echarts.use([LineChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer])
+echarts.use([CandlestickChart, BarChart, DataZoomComponent, MarkPointComponent, LineChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer])
 
 type TooltipParam = { dataIndex?: number }
 

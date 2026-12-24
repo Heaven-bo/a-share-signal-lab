@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 from .config import settings
 from .intraday import record
 from .tasks import analyze
+from .desk import match, save_opening
 from .database import connection
 from .providers import AkshareHistoryProvider, HistoricalQuote, MarketDataProvider
 
@@ -41,6 +42,15 @@ class MarketCollector:
                     raise RuntimeError("主板行情覆盖不足，保留上次快照")
                 trade_date = batch.captured_at.date().isoformat()
                 captured_at = batch.captured_at.isoformat()
+                if 565 <= started.hour*60+started.minute < 570:
+                    with connection() as conn:
+                        n = save_opening(conn,batch) if started.date()==batch.captured_at.date() else 0
+                        if not n:
+                            raise RuntimeError("无有效竞价样本")
+                        conn.execute("""UPDATE refresh_runs SET source=?,trade_date=?,completed_at=?,
+                           status='opening',stock_count=? WHERE id=?""",
+                           (batch.source,trade_date,datetime.now(CN_TZ).isoformat(),n,run_id))
+                    return dict(status='opening',stock_count=n)
                 signals = [quote for quote in batch.quotes if quote.is_gt5 or quote.is_limit_up]
                 with connection() as conn:
                     latest = conn.execute(
@@ -136,6 +146,13 @@ class MarketCollector:
                         """,
                         (batch.source, trade_date, datetime.now(CN_TZ).isoformat(), len(batch.quotes), len(signals), run_id),
                     )
+                try:
+                    if 0 <= (datetime.now(CN_TZ)-batch.captured_at).total_seconds() <= 120:
+                        with connection() as conn:
+                            conn.execute("BEGIN IMMEDIATE")
+                            match(conn,batch)
+                except Exception:
+                    logger.exception("模拟委托处理失败")
                 await analyze(batch.captured_at)
                 self.last_error = None
                 logger.info("采集成功：%s，主板 %s 只，信号 %s 只", trade_date, len(batch.quotes), len(signals))
@@ -172,7 +189,7 @@ class MarketCollector:
             end=c.execute('SELECT max(day) FROM sessions').fetchone()[0]
             if end and end>=day and not c.execute('SELECT 1 FROM sessions WHERE day=?',(day,)).fetchone():
                 return False
-        return now.weekday() < 5 and (570 <= m <= 690 or 780 <= m <= 900)
+        return now.weekday() < 5 and (565 <= m <= 690 or 780 <= m <= 900)
 
     async def backfill(self, days: int = 10) -> dict[str, object]:
         """根据已有样本，回填每只股票的近 N 个交易日日线快照。"""

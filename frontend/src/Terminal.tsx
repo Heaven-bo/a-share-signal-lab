@@ -1,4 +1,4 @@
-import {useEffect,useState,type FormEvent} from 'react'
+import {useEffect,useState,useRef,type FormEvent} from 'react'
 import {EChart,axisText,splitLine,legendText} from './echart'
 import {StockPicker} from './StockPicker'
 
@@ -9,8 +9,8 @@ type Replay={
  trades:{day:string;signal:string;side:string;qty:number;price:number;fee:number;pnl:number|null}[]
  rounds:number;skipped:number;win:number|null;holding:number;drawdown:number
 }
-const routes={overview:'市场总览',research:'异动研究',cycle:'情绪与龙头',analysis:'深度分析',test:'策略回测',system:'版本管理'}
-const current=()=>Object.keys(routes).find(x=>x===location.hash.slice(1))||'overview'
+const routes={overview:'市场总览',research:'异动研究',heat:'板块热力',screen:'条件选股',chart:'个股日 K',opening:'开盘竞价',ladder:'涨停梯队',cycle:'情绪与龙头',analysis:'深度分析',test:'策略回测',paper:'模拟账户',quality:'数据质量',system:'版本管理'}
+const current=()=>/^#chart\/[0-9]{6}$/.test(location.hash)?location.hash.slice(1):Object.keys(routes).find(x=>x===location.hash.slice(1))||'overview'
 export function usePage(){
  const [page,set]=useState(current)
  useEffect(()=>{
@@ -21,8 +21,16 @@ export function usePage(){
  return page
 }
 export function Navigation({page}:{page:string}){
- return <nav className="routebar">{Object.entries(routes).map(([id,label])=>
- <a key={id} aria-current={id===page?'page':undefined} href={'#'+id}>{label}</a>)}</nav>
+ const dialog=useRef<HTMLDialogElement>(null)
+ const links=Object.entries(routes).map(([id,label])=>
+ <a key={id} onClick={()=>dialog.current?.close()} aria-current={id===page.split('/')[0]?'page':undefined} href={'#'+id}>{label}</a>)
+ useEffect(()=>{dialog.current?.close()},[page])
+ return <>
+ <nav className="routebar">{links}</nav>
+ <nav className="mobilebar" aria-label="快捷导航">{links.slice(0,4)}<button onClick={()=>dialog.current?.showModal()}>更多</button></nav>
+ <dialog ref={dialog} className="moreMenu" aria-label="所有页面" onClick={e=>{if(e.target===dialog.current)dialog.current?.close()}}>
+ <div><header><strong>全部功能</strong><button onClick={()=>dialog.current?.close()}>关闭</button></header><nav>{links}</nav></div>
+ </dialog></>
 }
 const time=(m:number)=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
 const sign=(x:number)=>(x>0?'+':'')+x.toFixed(2)

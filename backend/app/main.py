@@ -13,6 +13,7 @@ from .predictive_model import predictions
 from .collector import MarketCollector
 from .config import settings
 from .database import initialize_database
+from .desk import router as desk_router
 from .tasks import maintenance, router
 from .terminal import VERSION, router as terminal_router
 
@@ -40,6 +41,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.include_router(router)
+app.include_router(desk_router)
 app.include_router(terminal_router)
 app.add_middleware(
     CORSMiddleware,
@@ -134,4 +136,3 @@ def get_status() -> dict:
         "limit_up_rule": "普通主板股涨幅≥9.97%，ST/*ST 涨幅≥4.97%（按公开行情涨幅、含价格精度容差）",
         "universe": "沪深主板：600/601/603/605、000/001/002/003；不含创业板、科创板、北交所",
     }
-
