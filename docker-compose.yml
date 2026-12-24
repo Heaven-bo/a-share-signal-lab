@@ -1,0 +1,30 @@
+services:
+  api:
+    build: ./backend
+    environment:
+      DATABASE_PATH: /app/data/a_share_signal.db
+      MARKET_REFRESH_SECONDS: ${MARKET_REFRESH_SECONDS:-60}
+      MINUTE_KEEP_DAYS: ${MINUTE_KEEP_DAYS:-10}
+      TICK_DIR: /ticks
+      CORS_ORIGINS: http://localhost:8080
+    volumes:
+      - market_data:/app/data
+      - ./ticks:/ticks:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz',timeout=5)"]
+      interval: 30s
+      timeout: 8s
+      retries: 3
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    ports:
+      - "${APP_PORT:-8080}:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  market_data:
+
