@@ -31,7 +31,10 @@ jobs:
           version="v$(cat backend/app/VERSION)"
           [[ "$version" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
           grep -Fxq "## $version" CHANGELOG.md
-          previous=$(git tag --list | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+
+          previous=$(git tag --list | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)
+          [[ -z "$previous" || "$(printf '%s\n' "$version" "$previous" | sort -V | tail -1)" == "$version" ]]
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          if [[ "$version" != "$previous" ]]; then echo "RELEASE=yes" >> "$GITHUB_ENV"; fi
       - name: Build AMD64 images
         run: |
           set -euo pipefail
@@ -88,7 +91,7 @@ jobs:
               image="$REGISTRY/ashare-$service"
               if [[ "$version" != latest ]]; then docker tag "$image:latest" "$image:$version"; fi
               docker push --platform linux/amd64 "$image:$version"
-              echo "- `$image:$version`" >> "$GITHUB_STEP_SUMMARY"
+              echo "- $image:$version" >> "$GITHUB_STEP_SUMMARY"
             done
           done
       - id: meta
