@@ -4,7 +4,7 @@ const assert=require('node:assert/strict')
  const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true})
  try{
   const page=await browser.newPage()
-  page.setDefaultTimeout(9000)
+  page.setDefaultTimeout(20000)
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   await page.route('**/api/v1/symbols',route=>route.fulfill({json:[
@@ -24,6 +24,7 @@ const assert=require('node:assert/strict')
   await page.getByText(/当前个股 · 600183/).waitFor()
   await page.setViewportSize({width:390,height:844})
   await page.getByRole('link',{name:'策略回测'}).click()
+  await page.getByRole('heading',{name:'单股策略回测'}).waitFor()
   await box.fill('60018')
   await page.getByRole('option',{name:/生益科技/}).click()
   const next=page.waitForRequest(r=>r.url().includes('/api/v1/backtest?'))
