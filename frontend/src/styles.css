@@ -91,3 +91,17 @@ main { max-width: 1440px; min-height: 100vh; margin: auto; padding: 0 36px 28px;
 .pulse-sectors div { padding:10px; background:#102e3b; color:#81dfcc; border-radius:8px; font-size:12px; }
 .pulse .hint { margin:0; padding:0 20px 14px; line-height:1.7 }
 .pulse .table-scroll { margin-bottom:14px; }
+.lab {padding:20px;margin:18px 0;color:#d5e2f5}
+.lab p:not(.eyebrow){font-size:13px;color:#a9bdd7;line-height:1.7}
+.labrow,.lab nav,.lab form,.profiles {display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.labrow {justify-content:space-between;padding:8px 0}
+.lab button,.lab input{border:1px solid #294262;background:#102239;border-radius:7px;color:#cbdcf2;font:inherit;font-size:13px;padding:8px 11px}
+.lab button:hover,.lab button.chosen{border-color:#58d7ba;color:#85f0d8;background:#143b40}
+.lab input{width:132px}
+.labstats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.labstats div,.profiles div{background:#0e2138;padding:14px;border-radius:10px;font-size:12px;color:#adc4df}
+.labstats b{display:block;font-size:25px;color:#f2f8ff;margin:10px 0}
+.lab .table-scroll{max-height:450px;overflow:auto}
+.lab thead th{position:sticky;top:0;background:#12233b;z-index:1}
+.lab p[role=alert]{color:#ff947c}
+@media(max-width:740px){.labstats{grid-template-columns:repeat(2,1fr)}.lab{padding:12px}.labstats b{font-size:19px}}

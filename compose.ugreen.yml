@@ -9,6 +9,7 @@ services:
       MARKET_REFRESH_SECONDS: "60"
       MINUTE_KEEP_DAYS: "10"
       TICK_DIR: /ticks
+      ALERT_WEBHOOK: ""  # 企业微信机器人 URL，仅在 NAS 本地填写
     volumes:
       - ./data:/app/data
       - ./ticks:/ticks:ro

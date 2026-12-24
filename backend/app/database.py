@@ -83,6 +83,8 @@ def initialize_database() -> None:
             """
         )
         _migrate_database(conn)
+        from .research import SCHEMA
+        conn.executescript(SCHEMA)
 
 
 def _add_column_if_missing(conn: sqlite3.Connection, table: str, column: str, definition: str) -> None:

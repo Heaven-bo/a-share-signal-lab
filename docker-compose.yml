@@ -6,6 +6,7 @@ services:
       MARKET_REFRESH_SECONDS: ${MARKET_REFRESH_SECONDS:-60}
       MINUTE_KEEP_DAYS: ${MINUTE_KEEP_DAYS:-10}
       TICK_DIR: /ticks
+      ALERT_WEBHOOK: ${ALERT_WEBHOOK:-}
       CORS_ORIGINS: http://localhost:8080
     volumes:
       - market_data:/app/data

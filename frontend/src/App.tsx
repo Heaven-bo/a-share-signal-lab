@@ -1,3 +1,4 @@
+import Research from "./Research"
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { axisText, chartTooltip, EChart, legendText, splitLine, tipCard } from './echart'
 import type { ActiveCapHistoryPoint, ActiveCapInsight, Dashboard, DragonPicks, DragonPick, HistoryPoint, MarketInsight, MicroCapInsight, Predictions, PredictionItem, Signal } from './types'
@@ -460,7 +461,7 @@ function Pulse({ flow, loading }: { flow?: MarketInsight['capital_flow']; loadin
   const wan = (v: number | null) => v == null ? '—' : num(v / 10000, 2)
   return <section className="panel pulse">
     <div className="panel-heading"><div><p className="eyebrow">盘中监控 / 沪深主板</p>
-      <h2>分钟异动</h2></div><span className="muted">{loading ? '更新中…' : '北京时间'}</span></div>
+      <h2>一分钟日内基准与逐笔差额</h2></div><span className="muted">{loading ? '更新中…' : '北京时间'}</span></div>
     <p className="hint">{flow?.summary ?? (loading ? '正在加载…' : '暂无可用分钟分析')}</p>
     <div className="pulse-sectors">{flow?.by_industry.map(i =>
       <div key={i.industry}><strong>{i.industry}</strong> {i.hits}/{i.count} 家异动 · {num(i.score,2)} 分</div>
@@ -817,11 +818,12 @@ export default function App() {
         <div className="brand"><span className="brand-mark">∿</span><div><p>AShare · Signal Lab</p><h1>A 股强势信号雷达</h1></div></div>
         <div className="header-actions">
           <div className="live-status"><i />最近快照 <span>· {data?.meta.trade_date ?? '—'} {formatTime(today?.captured_at)}</span></div>
-          <button className="backfill" onClick={backfill} disabled={backfilling || refreshing}>{backfilling ? '回填中…' : '回填历史'}</button>
+          <button className="backfill" onClick={backfill} disabled={backfilling || refreshing}>{backfilling ? '回填中…' : '短期回填'}</button>
           <button className="sync-industries" onClick={syncIndustries}>同步行业</button>
           <button className="refresh" onClick={refresh} disabled={refreshing || backfilling}>{refreshing ? '采集中…' : '立即更新'}</button>
         </div>
       </header>
+      <Research />
 
       {error && <div className="notice error">{error}<button onClick={() => void load()}>重试</button></div>}
       {loading && <div className="loading">正在连接行情与分析服务…</div>}
@@ -830,7 +832,7 @@ export default function App() {
       {!loading && today && <>
         <section className="hero">
           <div><p className="eyebrow">市场强度 / 主板全样本</p><h2>把盘中异动，沉淀为可验证的历史信号。</h2><p className="hero-copy">每分钟检查主板行情。系统记录首次出现时间、行业归属与完整市场横截面，持续计算强势广度、情绪偏离和次日复盘。</p></div>
-          <div className="pulse-card"><p>情绪位置</p><div className="gauge"><strong>{Math.round(mood)}</strong><span>/100</span></div><small>{data.comparison.available ? `涨停强度分位数 ${data.comparison.limit_up_percentile}%` : '待积累历史基线'}</small></div>
+          <div className="pulse-card"><p>涨停强度分</p><div className="gauge"><strong>{Math.round(mood)}</strong><span>/100</span></div><small>{data.comparison.available ? `涨停强度分位数 ${data.comparison.limit_up_percentile}%` : '待积累历史基线'}</small></div>
         </section>
 
         <section className="metrics">

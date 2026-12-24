@@ -13,6 +13,7 @@ from .predictive_model import predictions
 from .collector import MarketCollector
 from .config import settings
 from .database import initialize_database
+from .tasks import maintenance, router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 collector = MarketCollector()
@@ -22,20 +23,22 @@ collector = MarketCollector()
 async def lifespan(_: FastAPI):
     initialize_database()
     task = asyncio.create_task(collector.run_forever(), name="market-collector")
-    yield
-    task.cancel()
+    worker = asyncio.create_task(maintenance(), name="history")
     try:
-        await task
-    except asyncio.CancelledError:
-        pass
+        yield
+    finally:
+        task.cancel()
+        worker.cancel()
+        await asyncio.gather(task, worker, return_exceptions=True)
 
 
 app = FastAPI(
     title="A 股强势信号雷达 API",
-    version="1.0.0",
+    version="1.1.0",
     description="沪深主板涨停及涨幅超过 5% 股票的实时采集和历史复盘 API。",
     lifespan=lifespan,
 )
+app.include_router(router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=list(settings.cors_origins),

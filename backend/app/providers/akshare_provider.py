@@ -54,6 +54,7 @@ class AkshareHistoryProvider:
                 start_date=start.strftime("%Y%m%d"),
                 end_date=end.strftime("%Y%m%d"),
                 adjust="",
+                timeout=20,
             )
         except Exception:
             return []

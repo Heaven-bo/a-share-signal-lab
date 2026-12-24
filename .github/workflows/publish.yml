@@ -47,6 +47,7 @@ jobs:
           curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8080/ -o /dev/null
           curl -fsS http://127.0.0.1:8080/healthz
           curl -fsS http://127.0.0.1:8080/api/v1/dashboard -o /dev/null
+          curl -fsS http://127.0.0.1:8080/api/v1/research?w=5 -o /dev/null
       - name: Export tested images for offline NAS import
         run: |
           mkdir offline

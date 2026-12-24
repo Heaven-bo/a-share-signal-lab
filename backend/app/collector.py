@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 from .config import settings
 from .intraday import record
+from .tasks import analyze
 from .database import connection
 from .providers import AkshareHistoryProvider, HistoricalQuote, MarketDataProvider
 
@@ -135,6 +136,7 @@ class MarketCollector:
                         """,
                         (batch.source, trade_date, datetime.now(CN_TZ).isoformat(), len(batch.quotes), len(signals), run_id),
                     )
+                await analyze(batch.captured_at)
                 self.last_error = None
                 logger.info("采集成功：%s，主板 %s 只，信号 %s 只", trade_date, len(batch.quotes), len(signals))
                 return {
@@ -165,6 +167,11 @@ class MarketCollector:
     def _is_collection_window() -> bool:
         now = datetime.now(CN_TZ)
         m = now.hour * 60 + now.minute
+        with connection() as c:
+            day=now.date().isoformat()
+            end=c.execute('SELECT max(day) FROM sessions').fetchone()[0]
+            if end and end>=day and not c.execute('SELECT 1 FROM sessions WHERE day=?',(day,)).fetchone():
+                return False
         return now.weekday() < 5 and (570 <= m <= 690 or 780 <= m <= 900)
 
     async def backfill(self, days: int = 10) -> dict[str, object]:
