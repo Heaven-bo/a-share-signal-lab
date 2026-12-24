@@ -1,0 +1,30 @@
+services:
+  api:
+    image: ghcr.io/heaven-bo/ashare-api:latest
+    pull_policy: always
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      DATABASE_PATH: /app/data/a_share_signal.db
+      MARKET_REFRESH_SECONDS: "60"
+      MINUTE_KEEP_DAYS: "10"
+      TICK_DIR: /ticks
+    volumes:
+      - ./data:/app/data
+      - ./ticks:/ticks:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz', timeout=5)"]
+      interval: 15s
+      timeout: 8s
+      retries: 5
+      start_period: 30s
+
+  web:
+    image: ghcr.io/heaven-bo/ashare-web:latest
+    pull_policy: always
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
