@@ -32,7 +32,7 @@ jobs:
           for service in api web; do
             dir=backend
             if [[ "$service" == web ]]; then dir=frontend; fi
-            docker build --platform linux/amd64 \
+            docker build --provenance=false --platform linux/amd64 \
               --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
               --label "org.opencontainers.image.revision=$GITHUB_SHA" \
               -t "$REGISTRY/ashare-$service:latest" "$dir"
@@ -47,6 +47,22 @@ jobs:
           curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8080/ -o /dev/null
           curl -fsS http://127.0.0.1:8080/healthz
           curl -fsS http://127.0.0.1:8080/api/v1/dashboard -o /dev/null
+      - name: Export tested images for offline NAS import
+        run: |
+          mkdir offline
+          for service in api web; do
+            image="$REGISTRY/ashare-$service"
+            docker tag "$image:latest" "$image:sha-$GITHUB_SHA"
+            docker save -o "offline/ashare-$service.tar" "$image:sha-$GITHUB_SHA"
+          done
+          sed -e "s/:latest/:sha-$GITHUB_SHA/g" -e 's/pull_policy: always/pull_policy: never/' compose.ugreen.yml > offline/compose.yml
+          docker compose -f offline/compose.yml config -q
+          cd offline && sha256sum *.tar > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ugreen-amd64-${{ github.sha }}
+          path: offline/
+          retention-days: 7
       - name: Publish matching versions to GHCR
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -63,7 +79,7 @@ jobs:
             for service in api web; do
               image="$REGISTRY/ashare-$service"
               if [[ "$version" != latest ]]; then docker tag "$image:latest" "$image:$version"; fi
-              docker push "$image:$version"
+              docker push --platform linux/amd64 "$image:$version"
               echo "- `$image:$version`" >> "$GITHUB_STEP_SUMMARY"
             done
           done
