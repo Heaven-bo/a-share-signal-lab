@@ -40,7 +40,7 @@ const assert=require('node:assert/strict')
     await page.getByRole('dialog').getByRole('link',{name}).tap()
     await page.getByRole('heading',{name:heading}).first().waitFor()
   }
-  const fits=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),page.url())
+  const fits=async()=>{const dims=await page.evaluate(()=>[document.documentElement.scrollWidth,innerWidth]);assert.ok(dims[0]<=dims[1]+1,page.url()+JSON.stringify(dims))}
   await page.route('**/api/v1/desk/heat*',r=>r.fulfill({json:{day:'2026-10-21',sampled:[0],
     items:[{name:'电子',cells:[{m:575,score:2,hits:4,covered:2,net:1000},...Array(15).fill(null)]}]}}))
   await page.route('**/api/v1/desk/chart*',r=>r.fulfill({json:Array.from({length:20},(_,i)=>({
@@ -58,7 +58,7 @@ const assert=require('node:assert/strict')
     await box.fill('生益科技')
     await page.getByRole('option',{name:/生益科技/}).tap()
     await page.locator('.desk canvas').first().waitFor()
-    await page.getByRole('button',{name:'20 日'}).tap()
+    await page.getByRole('button',{name:'20 日',exact:true}).tap()
     await fits()
     await navigate('模拟账户','模拟账户')
     await page.getByText('100,000').first().waitFor()
