@@ -1,0 +1,31 @@
+.briefGrid,.studyCards{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px}
+.briefGrid{margin-top:22px;font-size:14px}
+.briefGrid aside{padding:0 20px;border-left:1px solid #24384e}
+.briefGrid h3{font-size:16px;margin:8px 0}
+.briefGrid h3:not(:first-child){margin-top:26px}
+.brief a{text-underline-offset:4px;font-size:14px}
+.briefHit a{font-size:16px;font-weight:600;text-decoration:none}
+.briefHit a:hover{text-decoration:underline}
+.brief small,.study small{color:#a2bad7;font-size:12px;font-weight:400}
+.briefHit,.flowItem{border-top:1px solid #25394e;line-height:1.8;padding:8px 0;color:#bbcee4;font-size:13px}
+.briefHit strong{font-size:15px}
+.briefHit details{margin:6px 0}
+.brief .focusTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.brief .focusTabs button{padding:10px 3px;height:100%}
+.brief .focusTabs b{display:block;font-size:22px;margin-top:4px}
+.study select{padding:8px;border-radius:6px;color:#deecff;background:#162d47;border:1px solid #2d4a67}
+.studyCards{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.studyCards article{padding:14px;background:#12273f;border-radius:10px;line-height:1.8;font-size:13px;overflow-wrap:anywhere}
+.studyCards b{display:block;font-size:23px;color:#f4faff}
+.moreStats>summary{padding:16px 0;color:#94cce8;cursor:pointer}
+@media(max-width:1000px){.studyCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:780px){
+ .briefGrid{grid-template-columns:minmax(0,1fr);gap:10px;margin-top:12px}
+ .briefGrid aside{border:0;border-top:1px solid #25394e;padding:12px 0}
+ .brief summary,.brief a,.study summary{display:inline-flex;align-items:center;min-height:44px}
+ .briefHit .labrow{padding:0}
+ .briefHit details{margin:0}
+ .brief .focusTabs button{font-size:12px;padding:8px 0}
+ .brief .focusTabs b{font-size:18px}
+}
+@media(max-width:520px){.studyCards{grid-template-columns:minmax(0,1fr)}}

@@ -10,7 +10,7 @@ type Replay={
  rounds:number;skipped:number;win:number|null;holding:number;drawdown:number
 }
 const routes={overview:'市场总览',research:'异动研究',heat:'板块热力',screen:'条件选股',chart:'个股日 K',opening:'开盘竞价',ladder:'涨停梯队',cycle:'情绪与龙头',analysis:'深度分析',test:'策略回测',paper:'模拟账户',quality:'数据质量',system:'版本管理'}
-const current=()=>/^#chart\/[0-9]{6}$/.test(location.hash)?location.hash.slice(1):Object.keys(routes).find(x=>x===location.hash.slice(1))||'overview'
+const current=()=>/^#(?:(?:chart|research)\/[0-9]{6}|study\/(?:low|early|down))$/.test(location.hash)?location.hash.slice(1):Object.keys(routes).find(x=>x===location.hash.slice(1))||'overview'
 export function usePage(){
  const [page,set]=useState(current)
  useEffect(()=>{
@@ -23,7 +23,7 @@ export function usePage(){
 export function Navigation({page}:{page:string}){
  const dialog=useRef<HTMLDialogElement>(null)
  const links=Object.entries(routes).map(([id,label])=>
- <a key={id} onClick={()=>dialog.current?.close()} aria-current={id===page.split('/')[0]?'page':undefined} href={'#'+id}>{label}</a>)
+ <a key={id} onClick={()=>dialog.current?.close()} aria-current={id===(page.startsWith('study/')?'research':page.split('/')[0])?'page':undefined} href={'#'+id}>{label}</a>)
  useEffect(()=>{dialog.current?.close()},[page])
  return <>
  <nav className="routebar">{links}</nav>

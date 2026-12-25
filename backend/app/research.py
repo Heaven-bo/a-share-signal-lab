@@ -11,6 +11,9 @@ WINDOWS = (1, 3, 5, 15, 30)
 HORIZONS = (1, 3, 5, 10)
 HOOK = os.getenv("ALERT_WEBHOOK", "").strip()
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS benchmark(day TEXT PRIMARY KEY,open REAL,close REAL);
+CREATE TABLE IF NOT EXISTS constituents(day TEXT,code TEXT,industry TEXT,prev REAL,
+ PRIMARY KEY(day,code)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS sessions(day TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS archive(day TEXT,m INTEGER,data BLOB,PRIMARY KEY(day,m)) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS archive_slot ON archive(m,day);
@@ -91,6 +94,10 @@ def snapshot(c, day, m):
                                round(score,3),len(hist),net))
     if not payload:
         return
+    # Freeze industry membership before later backfills or sector reclassifications.
+    if not c.execute("SELECT 1 FROM constituents WHERE day=? LIMIT 1",(day,)).fetchone():
+        c.execute("""INSERT OR IGNORE INTO constituents SELECT trade_date,code,industry,previous_close
+            FROM market_observations WHERE trade_date=?""",(day,))
     for table in ('pulse_log','rotations'):
         c.execute(f"DELETE FROM {table} WHERE day=? AND m=?",(day,m))
     c.execute("INSERT OR REPLACE INTO archive VALUES(?,?,?)",(day,m,pack(payload)))

@@ -104,9 +104,22 @@ def update_calendar():
         c.executemany("INSERT OR IGNORE INTO sessions VALUES(?)",days)
 
 
+def update_index(now):
+    import akshare as ak
+    frame=ak.stock_zh_index_daily(symbol='sh000001').tail(500)
+    today=now.date().isoformat()
+    rows=[(str(r.date),float(r.open),float(r.close)) for r in frame.itertuples()
+          if (str(r.date)<today or (str(r.date)==today and now.hour>=16))
+          and all(math.isfinite(x) and x>0 for x in (r.open,r.close))]
+    if not rows:
+        raise ValueError('无上证指数收盘数据')
+    with connection() as c:
+        c.executemany('INSERT OR REPLACE INTO benchmark VALUES(?,?,?)',rows)
+
+
 async def maintenance():
     provider=AkshareHistoryProvider()
-    last=None
+    last=index_slot=None
     while True:
         try:
             today=datetime.now(CN_TZ).date().isoformat()
@@ -118,6 +131,14 @@ async def maintenance():
                 with connection() as c:
                     settle(c,today)
                 last=today
+            now=datetime.now(CN_TZ)
+            slot=(today,now.hour>=16)
+            if slot!=index_slot:
+                try:
+                    await asyncio.wait_for(asyncio.to_thread(update_index,now),30)
+                except Exception:
+                    log.warning("上证指数同步失败，仅使用已缓存的日期")
+                index_slot=slot
             working=await history_step(provider)
             await asyncio.sleep(1 if working else 8)
         except Exception:

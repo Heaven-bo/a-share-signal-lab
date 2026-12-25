@@ -45,8 +45,26 @@ const assert=require('node:assert/strict')
     items:[{name:'电子',cells:[{m:575,score:2,hits:4,covered:2,net:1000},...Array(15).fill(null)]}]}}))
   await page.route('**/api/v1/desk/chart*',r=>r.fulfill({json:Array.from({length:20},(_,i)=>({
     day:'2026-10-'+String(i+1).padStart(2,'0'),open:10,close:10.5,low:9,high:11,volume:100,hits:2,peak:3}))}))
+  const hit={code:'600183',name:'生益科技',industry:'电子',price:10.2,pct:2,current:2.4,watch:true,
+    m:600,last:601,active:true,up:true,move:0.6,multiple:3.5,n:8,hits:2,pos:25,net:null}
+  await page.route('**/api/v1/brief',r=>r.fulfill({json:{
+    day:'2026-10-21',m:602,source:'sina',total:3000,eligible:2000,breadth:66,regime:'偏强',
+    counts:[1,0,1],low:[hit],early:[],risk:[{...hit,up:false,move:-1}],unknown:0,flow:[],sectors:[],
+    covered:0,comparable:2000,delta:2
+  }}))
   for(const width of [320,390,430]){
     await page.setViewportSize({width,height:780})
+    await page.getByRole('link',{name:'市场总览'}).tap()
+    await page.getByRole('button',{name:/下挫风险/}).tap()
+    await page.getByText(/-1.00 pp/).waitFor()
+    await page.getByRole('button',{name:/低位上冲/}).tap()
+    await page.getByText('查看触发依据与资金变化').tap()
+    await page.getByText(/首次窗口主力净额变化 缺数据/).waitFor()
+    await fits()
+    await page.getByRole('link',{name:/验证低位上冲/}).tap()
+    await page.getByRole('heading',{name:/信号验证.*5 分钟/}).waitFor()
+    await page.getByText(/指数匹配不足/).first().waitFor()
+    await fits()
     await page.getByRole('link',{name:'板块热力'}).tap()
     await page.getByRole('button',{name:'电子 09:30'}).tap()
     await page.getByText(/4 家异动/).waitFor()

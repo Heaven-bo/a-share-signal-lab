@@ -13,6 +13,7 @@ from .predictive_model import predictions
 from .collector import MarketCollector
 from .config import settings
 from .database import initialize_database
+from .evidence import router as evidence_router
 from .desk import router as desk_router
 from .tasks import maintenance, router
 from .terminal import VERSION, router as terminal_router
@@ -41,6 +42,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.include_router(router)
+app.include_router(evidence_router)
 app.include_router(desk_router)
 app.include_router(terminal_router)
 app.add_middleware(

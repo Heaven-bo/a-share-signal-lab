@@ -1,3 +1,4 @@
+import {Study,StockProfile} from './Evidence'
 import { StockPicker } from './StockPicker'
 import {useEffect,useState} from 'react'
 
@@ -22,9 +23,10 @@ function Line({values}:{values:number[]}) {
  const lo=Math.min(...values),span=(Math.max(...values)-lo)||1
  return <svg viewBox="0 0 400 58" preserveAspectRatio="none" style={{width:'100%',height:58}}><polyline stroke="#4de1bc" strokeWidth="2" fill="none" vectorEffect="non-scaling-stroke" points={values.map((v,i)=>[i*400/(values.length-1),54-(v-lo)*50].join(',')).join(' ')}/></svg>
 }
-export default function Research(){
- const [w,period]=useState(1),[code,select]=useState('')
- const [page,tab]=useState('异动时间轴'),[data,set]=useState<Result|null>(null)
+export default function Research({route}:{route:string}){
+ const [mode,arg]=route.split('/')
+ const [w,period]=useState(5),[code,select]=useState(mode==='research'&&arg?arg:'')
+ const [page,tab]=useState(mode==='study'?'信号验证':'异动时间轴'),[data,set]=useState<Result|null>(null)
  const [error,fail]=useState(''),[rev,reload]=useState(0),[busy,lock]=useState(false)
  const [replay,show]=useState<{m:number;pct:number}[]>([])
  const [date,day]=useState('')
@@ -72,30 +74,28 @@ export default function Research(){
   <div className="labrow">{windows.map(x=><button key={x} className={w===x?'chosen':''} onClick={()=>{period(x);set(null)}}>{x} 分</button>)}</div></div>
   {error&&<p role="alert">{error}</p>}
   {mood?<><p>{mood.day} {clock(mood.m)} · 北京时间 · {mood.source==='sina'?'新浪采集':'东财报价'} · {mood.total} 家样本 · {JSON.parse(mood.eligible)[windows.indexOf(w)]} 家可比</p>
-  <div className="labstats"><div>情绪分 <b>{mood.score}</b></div><div>上涨占比 <b>{mood.breadth}%</b></div><div>强弱股占比差 <b>{mood.strong} pp</b></div><div>日内情绪走势<Line values={data!.trend.map(i=>i.score)}/></div></div>
-  <p>情绪分由上涨占比（60%）及涨超 5% 与跌超 5% 的家数占比差（40%，每个百分点折算 5 分，以 50 为中点）合成。</p></>:<p>{data?'等待盘中连续采样。已有日线不会生成虚构的分钟记录。':'正在读取研究数据…'}</p>}
+  <details><summary>展开市场情绪与广度</summary><div className="labstats"><div>情绪分 <b>{mood.score}</b></div><div>上涨占比 <b>{mood.breadth}%</b></div><div>强弱股占比差 <b>{mood.strong} pp</b></div><div>日内情绪走势<Line values={data!.trend.map(i=>i.score)}/></div></div>
+  <p>情绪分由上涨占比（60%）及涨超 5% 与跌超 5% 的家数占比差（40%，每个百分点折算 5 分，以 50 为中点）合成。</p></details></>:<p>{data?'等待盘中连续采样。已有日线不会生成虚构的分钟记录。':'正在读取研究数据…'}</p>}
   <div className="labrow"><nav>{['异动时间轴','板块轮动','信号验证','我的自选','数据管理'].map(x=><button className={page===x?'chosen':''} key={x} onClick={()=>tab(x)}>{x}</button>)}</nav>
   <StockPicker initial={code} onPick={focus}/></div>
   {code&&<div className="labrow"><strong>当前个股 · {code}</strong>{star(code)}<button onClick={()=>focus('')}>返回全市场</button></div>}
   {data&&page==='异动时间轴'&&<>
-  {code&&<><p>历史日线 · 未复权 · {prices.length?prices[0].day+' 至 '+prices[prices.length-1].day+' · '+prices.length+' 条':'暂无，请在数据管理中补齐'}</p>
+  {code&&<><StockProfile code={code} w={w}/><p>历史日线 · 未复权 · {prices.length?prices[0].day+' 至 '+prices[prices.length-1].day+' · '+prices.length+' 条':'暂无，请在数据管理中补齐'}</p>
   {prices.length>0&&<Line values={prices.map(p=>p.close)}/>}
   <label>分钟回放 · 选择已归档日期 <input style={{width:165}} type="date" value={date} onChange={e=>e.target.value&&playback(e.target.value)}/></label>
   {date&&<p>{replay.length?clock(replay[0].m)+' 至 '+clock(replay[replay.length-1].m)+' · '+replay.length+' 个涨跌幅采样点':'暂无分钟记录'}</p>}
   {replay.length>0&&<Line values={replay.map(r=>r.pct)}/>}
   <div className="profiles">{data.profile.map(p=><div key={p.day}>{p.day} · {p.n} 次<br/>峰值 {p.peak}× · {signed(p.low)} 至 {signed(p.high)} pp</div>)}</div></>}
   <p>最近 60 条 · {w} 分钟成交速度 ≥ 基准 2 倍，涨跌幅变化 ≥ 0.2 个百分点（绝对值）。优先使用近 20 个采集日同一时刻的中位数，少于 5 天时用前 3–10 个分钟区间。pp 表示百分点。</p>
-  <div className="table-scroll"><table><thead><tr>{['触发时间','股票','行业','信号价','变动 pp','速度','基准','异动分','主力净额变化（万）','首动 T+1 / 3 / 5 / 10','关注'].map(k=><th key={k}>{k}</th>)}</tr></thead>
-  <tbody>{data.events.map(e=><tr key={e.day+e.m+e.code}><td>{e.day} {clock(e.m)}</td><td><button onClick={()=>focus(e.code)}>{e.name} {e.code}</button></td><td>{e.industry}</td><td>{e.price}</td><td className={e.move>0?'rise':'fall'}>{signed(e.move)}</td><td>{e.multiple}×</td><td>{e.n>=5?e.n+' 日同期':'日内'}</td><td>{e.score}</td><td>{net(e.net)}</td><td>{e.first?[1,3,5,10].map(h=>e.returns[h]==null?'—':signed(e.returns[h])+'%').join(' / '):'重复触发'}</td><td>{star(e.code)}</td></tr>)}</tbody></table></div>
+  <div className="table-scroll"><table><thead><tr>{['触发时间','股票','行业','信号价','变动 pp','速度','基准','主力净额变化（万）','关注'].map(k=><th key={k}>{k}</th>)}</tr></thead>
+  <tbody>{data.events.map(e=><tr key={e.day+e.m+e.code}><td>{e.day} {clock(e.m)}</td><td><button onClick={()=>focus(e.code)}>{e.name} {e.code}</button></td><td>{e.industry}</td><td>{e.price}</td><td className={e.move>0?'rise':'fall'}>{signed(e.move)}</td><td>{e.multiple}×</td><td>{e.n>=5?e.n+' 日同期':'日内'}</td><td>{net(e.net)}</td><td>{star(e.code)}</td></tr>)}</tbody></table></div>
   {!data.events.length&&<p>该范围暂无已记录异动。</p>}</>}
   {data&&page==='板块轮动'&&<>
-  <p>全市场 · {w} 分钟 · 至少两股共振。按最近活跃时间和行业分排列，东财净额为有数据样本在该窗口的变化合计。</p>
+  <p>全市场 · {w} 分钟 · 至少两股异动，可能方向相反。按最近活跃时间和行业分排列，东财净额为有数据样本在该窗口的变化合计。</p>
   <div className="table-scroll"><table><thead><tr><th>行业</th><th>首动</th><th>最近</th><th>状态</th><th>触发 / 可比</th><th>行业分</th><th>净额变化（万）</th><th>净额覆盖</th></tr></thead>
   <tbody>{data.sectors.map(s=><tr key={s.industry}><td>{s.industry}</td><td>{clock(s.first)}</td><td>{clock(s.m)}</td><td>{s.m===mood?.m?s.first===s.m?'新启动':'活跃':'已降温'}</td><td>{s.hits} / {s.eligible}</td><td>{s.score}</td><td>{net(s.net)}</td><td>{s.covered}</td></tr>)}</tbody></table></div>
-  {!data.sectors.length&&<p>暂无行业共振记录。</p>}</>}
-  {data&&page==='信号验证'&&<>
-  <p>{code||'全市场'} · 每只股票每天首次 {w} 分钟异动至后续交易日收盘的价格变动，含上冲与下挫，未复权、未计费用，缺收盘样本不计入。</p>
-  <div className="labstats">{[1,3,5,10].map(h=>{const r=data.outcomes.find(o=>o.h===h);return <div key={h}>T+{h} · {r?.n??0} 个样本<b>{r?signed(r.mean)+'%':'—'}</b>{r?'正收益占比 '+r.win+'%':'等待到期数据'}</div>})}</div></>}
+  {!data.sectors.length&&<p>暂无行业异动记录。</p>}</>}
+  {page==='信号验证'&&<Study code={code} w={w} initial={mode==='study'?arg:''}/>}
   {data&&page==='我的自选'&&<>
   <p>输入代码查档案后点「☆ 自选」。本 NAS 共用名单 · 企业微信推送{data.hook?'已配置，每只股票冷却 15 分钟':'未启用，需设置 ALERT_WEBHOOK'}。</p>
   {data.watch.map(s=><div className="labrow" key={s.code}><button onClick={()=>focus(s.code)}>{s.name} {s.code}</button><span>{s.pct_change??'—'}% · 本周期最近异动 {s.last?clock(s.last):'—'} · {s.state||'未推送'}</span>{star(s.code)}</div>)}</>}

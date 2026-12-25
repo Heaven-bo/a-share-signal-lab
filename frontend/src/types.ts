@@ -200,6 +200,8 @@ export type Predictions = {
     positive_rate: number
     cv_accuracy_mean: number
     cv_auc_mean: number
+    folds: number
+    baseline: number
     coefficients: Record<string, number>
   } | null
   items: PredictionItem[]
@@ -357,4 +359,3 @@ export type Dashboard = {
   }
   insights: string[]
 }
-

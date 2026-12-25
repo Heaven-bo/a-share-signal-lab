@@ -1,9 +1,10 @@
+import {Brief} from './Evidence'
 import Desk from './Desk'
 import { Backtest, Cycle, Navigation, System, usePage } from './Terminal'
 import Research from "./Research"
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { axisText, chartTooltip, EChart, legendText, splitLine, tipCard } from './echart'
-import type { ActiveCapHistoryPoint, ActiveCapInsight, Dashboard, DragonPicks, DragonPick, HistoryPoint, MarketInsight, MicroCapInsight, Predictions, PredictionItem, Signal } from './types'
+import type { ActiveCapHistoryPoint, ActiveCapInsight, Dashboard, DragonPicks, DragonPick, HistoryPoint, MarketInsight, MicroCapInsight, Predictions, Signal } from './types'
 
 const capText = (value: number | null | undefined, digits = 2) => {
   if (value == null) return '—'
@@ -409,44 +410,17 @@ function ActiveCapPanel({ data, loading }: { data: ActiveCapInsight | null; load
 }
 
 function PredictionsPanel({ data, loading }: { data: Predictions | null; loading: boolean }) {
-  const items = data?.items ?? []
-  return (
-    <section className="panel table-panel predictions-panel">
-      <div className="panel-heading table-heading">
-        <div>
-          <p className="eyebrow">经典量化模型</p>
-          <h2>次日上涨概率预测</h2>
-        </div>
-        <span className="muted">{data?.meta.model === 'logistic_regression_l2' ? 'L2 Logistic Regression' : '—'}</span>
-      </div>
-      {loading && <div className="loading">正在训练模型并预测…</div>}
-      {data?.meta.status === 'waiting' && <p className="hint">{data.meta.message}</p>}
-      {data?.meta.status === 'ready' && data.metrics && (
-        <div className="metrics-row">
-          <div><span>样本数</span><strong>{data.metrics.sample_count}</strong></div>
-          <div><span>历史上涨率</span><strong>{data.metrics.positive_rate}%</strong></div>
-          <div><span>CV 准确率</span><strong>{data.metrics.cv_accuracy_mean}</strong></div>
-          <div><span>CV AUC</span><strong>{data.metrics.cv_auc_mean}</strong></div>
-        </div>
-      )}
-      {data?.meta.status === 'ready' && items.length === 0 && !loading && <p className="hint">当前无强势信号股票可用于预测。</p>}
-      {data?.meta.status === 'ready' && items.length > 0 && (
-        <div className="table-scroll">
-          <table>
-            <thead><tr><th>股票</th><th>行业</th><th>当前涨幅</th><th>预测上涨概率</th></tr></thead>
-            <tbody>
-              {items.map((item) => <tr key={item.code}>
-                <td><strong>{item.name}</strong><small>{item.code}</small></td>
-                <td>{item.industry}</td>
-                <td className={item.current_pct_change >= 0 ? 'rise' : 'fall'}>{percent(item.current_pct_change)}</td>
-                <td><div className="prob-bar"><i style={{ width: `${item.win_probability}%` }} /></div><strong>{item.win_probability}%</strong></td>
-              </tr>)}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
-  )
+  const m=data?.metrics
+  return <section className="lab panel">
+    <h2>模型验证 · 收盘涨超 5% 后的次日涨跌</h2>
+    {loading?<p>正在按交易日滚动验证…</p>:m?<>
+      <p>{m.sample_count} 条样本 · {m.folds} 折有效验证 · 训练标签早于验证起点 · 基线始终猜训练期多数类别</p>
+      <div className="labstats"><div>历史上涨率<b>{(100*m.positive_rate).toFixed(1)}%</b></div>
+      <div>验证准确率<b>{(100*m.cv_accuracy_mean).toFixed(1)}%</b></div>
+      <div>基线准确率<b>{(100*m.baseline).toFixed(1)}%</b></div>
+      <div>验证 AUC<b>{m.cv_auc_mean}</b></div></div>
+    </>:<p>{data?.meta.message||'暂无可用模型验证结果'}</p>}
+  </section>
 }
 
 function MiniBar({ value, max, width = 80, color = 'var(--accent)' }: { value: number; max: number; width?: number; color?: string }) {
@@ -796,7 +770,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (page !== 'analysis' && page !== 'research') return
+    if (page !== 'analysis') return
     void loadMarketInsight()
     const timer = window.setInterval(() => void loadMarketInsight(), 60_000)
     return () => window.clearInterval(timer)
@@ -816,10 +790,6 @@ export default function App() {
   }
 
   const today = data?.today
-  const mood = data?.comparison.available
-    ? Math.max(0, Math.min(100, 50 + (data.comparison.limit_up_z_score ?? 0) * 18))
-    : 50
-
   return (
     <main>
       <header className="topbar">
@@ -833,7 +803,8 @@ export default function App() {
       </header>
       <Navigation page={page}/>
       {['chart','heat','screen','opening','ladder','paper','quality'].includes(page.split('/')[0])&&<Desk page={page}/>}
-      {page==='research' && <><Research/><Pulse flow={marketInsight?.capital_flow} loading={marketInsightLoading}/></>}
+      {['research','study'].includes(page.split('/')[0]) && <Research key={page} route={page}/>}
+      {page==='overview' && <Brief/>}
       {page==='cycle' && <Cycle/>}
       {page==='test' && <Backtest/>}
       {page==='system' && <System/>}
@@ -843,11 +814,7 @@ export default function App() {
       {page==='overview' && !loading && data?.meta.status === 'waiting' && <div className="notice">{data.meta.message}</div>}
       {backfillResult && <div className="notice">历史回填完成：共 {backfillResult.inserted} 条日线快照 / {backfillResult.days} 个交易日，失败 {backfillResult.failed} 只股票。</div>}
       {!loading && today && page==='overview' && <>
-        <section className="hero">
-          <div><p className="eyebrow">市场强度 / 主板全样本</p><h2>把盘中异动，沉淀为可验证的历史信号。</h2><p className="hero-copy">每分钟检查主板行情。系统记录首次出现时间、行业归属与完整市场横截面，持续计算强势广度、情绪偏离和次日复盘。</p></div>
-          <div className="pulse-card"><p>涨停强度分</p><div className="gauge"><strong>{Math.round(mood)}</strong><span>/100</span></div><small>{data.comparison.available ? `涨停强度分位数 ${data.comparison.limit_up_percentile}%` : '待积累历史基线'}</small></div>
-        </section>
-
+        <details className="moreStats"><summary>展开全市场统计、行业热度和强势股名单</summary>
         <section className="metrics">
           <article className="metric"><p>涨停股票</p><strong>{today.limit_up_count}</strong><span>普通股 ≥9.97%，ST ≥4.97%</span></article>
           <article className="metric"><p>涨超 5%</p><strong>{today.gainers_5_count}</strong><span>其中非涨停 {today.gainers_5_ex_limit_up} 家</span></article>
@@ -862,20 +829,17 @@ export default function App() {
           <article className="panel"><div className="panel-heading"><div><p className="eyebrow">结构归因</p><h2>行业热度</h2></div><span className="muted">按涨停优先</span></div><div className="sector-list">{data.sectors.slice(0, 6).map((sector, index) => <div className="sector" key={sector.industry}><span className="rank">0{index + 1}</span><strong>{sector.industry}</strong><div className="bar"><i style={{ width: `${Math.min(100, sector.gainers_5_count * 12)}%` }} /></div><span>{sector.limit_up_count} 停 / {sector.gainers_5_count} 强</span></div>)}{!data.sectors.length && <p className="hint">暂无行业信号</p>}</div></article>
         </section>
 
-        <section className="grid analysis-grid">
-          <article className="panel"><div className="panel-heading"><div><p className="eyebrow">自动解读</p><h2>今日结论</h2></div></div><ol className="insights">{data.insights.map((item) => <li key={item}>{item}</li>)}</ol></article>
-          <article className="panel verification"><div className="panel-heading"><div><p className="eyebrow">样本验证</p><h2>信号次日表现</h2></div></div>{data.follow_through.available ? <div className="verification-content"><div><span>平均涨跌</span><strong className={(data.follow_through.next_day_average_pct_change ?? 0) >= 0 ? 'rise' : 'fall'}>{percent(data.follow_through.next_day_average_pct_change, 2)}</strong></div><div><span>次日上涨率</span><strong>{num(data.follow_through.next_day_win_rate_pct, 1)}%</strong></div><p>基于 {data.follow_through.sample_size} 个已完成交易日的历史强势信号；用于检验策略，不表示未来收益。</p></div> : <p className="hint">{data.follow_through.message}</p>}</article>
-        </section>
-
         {data.recurring.length > 0 && <section className="panel recurring"><div className="panel-heading"><div><p className="eyebrow">持续性</p><h2>窗口内重复出现的强势股</h2></div><span className="muted">至少 2 个交易日入选</span></div><div className="chips">{data.recurring.map((item) => <div className="chip" key={item.code}><strong>{item.name}</strong><span>{item.code} · {item.industry}</span><b>{item.signal_days} 日信号 / {item.limit_up_days} 停</b></div>)}</div></section>}
-        <SignalTable signals={data.signals} filter={filter} setFilter={setFilter} />
+        <SignalTable signals={data.signals} filter={filter} setFilter={setFilter} /></details>
       </>}
       {page==='analysis' && today && <>
         <PredictionsPanel data={predictions} loading={predictionsLoading} />
         <MarketInsightPanel data={marketInsight} loading={marketInsightLoading} />
+        <Pulse flow={marketInsight?.capital_flow} loading={marketInsightLoading}/>
+        <details className="moreStats"><summary>实验性指标与历史评分（未经效果验证）</summary>
         <DragonPicksPanel data={dragonPicks} loading={dragonPicksLoading} />
         <MicroCapPanel data={microCap} loading={microCapLoading} />
-        <ActiveCapPanel data={activeCap} loading={activeCapLoading} />
+        <ActiveCapPanel data={activeCap} loading={activeCapLoading} /></details>
       </>}
       <footer>数据范围：沪深主板（不含创业板、科创板、北交所）。盘中数据会变化；本工具用于研究与复盘，不构成投资建议。</footer>
     </main>
