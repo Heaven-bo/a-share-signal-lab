@@ -234,10 +234,16 @@ export type MarketInsight = {
   } | null
   capital_flow: {
     summary: string
-    by_industry: Array<{industry: string; hits: number; count: number; score: number}>
+    by_industry: Array<{ industry: string; hits: number; count: number; score: number }>
     top_stocks: Array<{
-      code: string; name: string; industry: string; multiple: number; move: number
-      score: number; main_net: number | null; tick_net: number | null
+      code: string
+      name: string
+      industry: string
+      multiple: number
+      move: number
+      score: number
+      main_net: number | null
+      tick_net: number | null
     }>
   } | null
   hot_themes: {

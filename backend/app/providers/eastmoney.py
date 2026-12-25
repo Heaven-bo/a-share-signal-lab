@@ -17,7 +17,6 @@ import httpx
 
 from ..config import settings
 
-
 EASTMONEY_URLS = (
     "https://push2.eastmoney.com/api/qt/clist/get",
     "https://82.push2.eastmoney.com/api/qt/clist/get",
@@ -110,6 +109,7 @@ class EastmoneyProvider:
             for endpoint in EASTMONEY_URLS:
                 hostname = urlparse(endpoint).hostname or endpoint
                 try:
+
                     async def page(n):
                         response = await client.get(endpoint, params={**params, "pn": n})
                         response.raise_for_status()
@@ -125,7 +125,7 @@ class EastmoneyProvider:
                         params["pz"] = len(rows)
                         pages = (total + len(rows) - 1) // len(rows)
                         for n in range(2, pages + 1, 5):
-                            parts = await asyncio.gather(*(page(i) for i in range(n, min(n+5, pages+1))))
+                            parts = await asyncio.gather(*(page(i) for i in range(n, min(n + 5, pages + 1))))
                             for part in parts:
                                 rows.extend(part.get("diff") or [])
                     unique = {r["f12"]: r for r in rows if _is_main_board(str(r.get("f12", "")))}
@@ -165,8 +165,12 @@ class EastmoneyProvider:
                     amount=_number(item.get("f6")),
                     turnover_rate=_number(item.get("f8")),
                     amplitude=_number(item.get("f7")),
-                    total_cap=(_number(item.get("f20")) / 100_000_000) if _number(item.get("f20")) is not None else None,
-                    circulating_cap=(_number(item.get("f21")) / 100_000_000) if _number(item.get("f21")) is not None else None,
+                    total_cap=(_number(item.get("f20")) / 100_000_000)
+                    if _number(item.get("f20")) is not None
+                    else None,
+                    circulating_cap=(_number(item.get("f21")) / 100_000_000)
+                    if _number(item.get("f21")) is not None
+                    else None,
                     is_gt5=(pct_change is not None and pct_change > 5.0),
                     is_limit_up=_is_limit_up(name, pct_change),
                 )
@@ -180,4 +184,4 @@ class EastmoneyProvider:
         stamps = sorted(v for item in items if (v := _number(item.get("f124"))) and v > 1500000000)
         if not stamps:
             raise RuntimeError("东财缺少报价时间")
-        return datetime.fromtimestamp(stamps[len(stamps)//2], tz=CN_TZ)
+        return datetime.fromtimestamp(stamps[len(stamps) // 2], tz=CN_TZ)

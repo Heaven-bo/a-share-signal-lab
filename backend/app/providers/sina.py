@@ -10,7 +10,6 @@ import httpx
 
 from .eastmoney import CN_TZ, Quote, QuoteBatch, _is_limit_up, _is_main_board, _number
 
-
 SINA_URL = "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHQNodeData"
 PAGE_SIZE = 100  # 该接口会把单页数量限制为 100。
 MAX_PAGES = 70
@@ -47,11 +46,7 @@ class SinaProvider:
             raise RuntimeError(f"新浪备用行情源不可用（{detail}）")
 
         # 按代码去重，避免接口页边界在数据刷新瞬间重叠。
-        unique_items = {
-            str(item.get("code", "")): item
-            for item in raw_items
-            if str(item.get("code", ""))
-        }
+        unique_items = {str(item.get("code", "")): item for item in raw_items if str(item.get("code", ""))}
         quotes: list[Quote] = []
         for code, item in unique_items.items():
             name = str(item.get("name", "")).strip()
@@ -113,4 +108,3 @@ class SinaProvider:
         if not isinstance(payload, list):
             raise ValueError("响应不是股票列表")
         return payload
-

@@ -1,0 +1,506 @@
+{
+  "GET /api/v1/active-cap": [
+    [
+      "query",
+      "window",
+      false,
+      {
+        "default": 20,
+        "maximum": 60,
+        "minimum": 5,
+        "type": "integer"
+      }
+    ],
+    [
+      "query",
+      "top_n",
+      false,
+      {
+        "default": 10,
+        "maximum": 20,
+        "minimum": 5,
+        "type": "integer"
+      }
+    ]
+  ],
+  "GET /api/v1/backtest": [
+    [
+      "query",
+      "code",
+      true,
+      {
+        "pattern": "^[0-9]{6}$",
+        "type": "string"
+      }
+    ],
+    [
+      "query",
+      "start",
+      false,
+      {
+        "default": "0001-01-01",
+        "format": "date",
+        "type": "string"
+      }
+    ],
+    [
+      "query",
+      "end",
+      false,
+      {
+        "default": "9999-12-31",
+        "format": "date",
+        "type": "string"
+      }
+    ],
+    [
+      "query",
+      "fast",
+      false,
+      {
+        "default": 5,
+        "maximum": 60,
+        "minimum": 2,
+        "type": "integer"
+      }
+    ],
+    [
+      "query",
+      "slow",
+      false,
+      {
+        "default": 20,
+        "maximum": 250,
+        "minimum": 3,
+        "type": "integer"
+      }
+    ],
+    [
+      "query",
+      "capital",
+      false,
+      {
+        "default": 100000,
+        "maximum": 100000000,
+        "minimum": 1000,
+        "type": "integer"
+      }
+    ],
+    [
+      "query",
+      "cost",
+      false,
+      {
+        "default": 5,
+        "maximum": 200,
+        "minimum": 0,
+        "type": "number"
+      }
+    ],
+    [
+      "query",
+      "slip",
+      false,
+      {
+        "default": 3,
+        "maximum": 200,
+        "minimum": 0,
+        "type": "number"
+      }
+    ],
+    [
+      "query",
+      "strategy",
+      false,
+      {
+        "default": "ma",
+        "pattern": "^(ma|breakout)$",
+        "type": "string"
+      }
+    ]
+  ],
+  "GET /api/v1/brief": [],
+  "GET /api/v1/cycle": [],
+  "GET /api/v1/dashboard": [
+    [
+      "query",
+      "window",
+      false,
+      {
+        "default": 20,
+        "maximum": 250,
+        "minimum": 2,
+        "type": "integer"
+      }
+    ]
+  ],
+  "GET /api/v1/desk/chart": [
+    [
+      "query",
+      "code",
+      true,
+      {
+        "pattern": "^[0-9]{6}$",
+        "type": "string"
+      }
+    ]
+  ],
+  "GET /api/v1/desk/heat": [
+    [
+      "query",
+      "w",
+      false,
+      {
+        "default": 5,
+        "type": "integer"
+      }
+    ]
+  ],
+  "GET /api/v1/desk/opening": [],
+  "GET /api/v1/desk/portfolio": [],
+  "GET /api/v1/desk/quality": [],
+  "GET /api/v1/desk/screen": [],
+  "GET /api/v1/dragon-picks": [],
+  "GET /api/v1/lab": [
+    [
+      "query",
+      "task",
+      false,
+      {
+        "default": "early",
+        "pattern": "^(early|trend|risk|odd)$",
+        "type": "string"
+      }
+    ],
+    [
+      "query",
+      "run",
+      false,
+      {
+        "default": 0,
+        "minimum": 0,
+        "type": "integer"
+      }
+    ],
+    [
+      "query",
+      "code",
+      false,
+      {
+        "default": "",
+        "pattern": "^([0-9]{6})?$",
+        "type": "string"
+      }
+    ]
+  ],
+  "GET /api/v1/lab/verified": [],
+  "GET /api/v1/market-insight": [],
+  "GET /api/v1/micro-cap": [
+    [
+      "query",
+      "threshold_billion",
+      false,
+      {
+        "default": 50.0,
+        "maximum": 200.0,
+        "minimum": 1.0,
+        "type": "number"
+      }
+    ],
+    [
+      "query",
+      "top_n",
+      false,
+      {
+        "default": 10,
+        "maximum": 30,
+        "minimum": 5,
+        "type": "integer"
+      }
+    ]
+  ],
+  "GET /api/v1/predictions": [],
+  "GET /api/v1/profile": [
+    [
+      "query",
+      "code",
+      true,
+      {
+        "pattern": "^[0-9]{6}$",
+        "type": "string"
+      }
+    ],
+    [
+      "query",
+      "w",
+      false,
+      {
+        "default": 5,
+        "type": "integer"
+      }
+    ]
+  ],
+  "GET /api/v1/research": [
+    [
+      "query",
+      "w",
+      false,
+      {
+        "default": 1,
+        "type": "integer"
+      }
+    ],
+    [
+      "query",
+      "code",
+      false,
+      {
+        "default": "",
+        "pattern": "^([0-9]{6})?$",
+        "type": "string"
+      }
+    ]
+  ],
+  "GET /api/v1/research/bars": [
+    [
+      "query",
+      "code",
+      true,
+      {
+        "pattern": "^[0-9]{6}$",
+        "type": "string"
+      }
+    ]
+  ],
+  "GET /api/v1/research/minutes": [
+    [
+      "query",
+      "day",
+      true,
+      {
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+        "type": "string"
+      }
+    ],
+    [
+      "query",
+      "code",
+      true,
+      {
+        "pattern": "^[0-9]{6}$",
+        "type": "string"
+      }
+    ]
+  ],
+  "GET /api/v1/status": [],
+  "GET /api/v1/stocks": [
+    [
+      "query",
+      "category",
+      false,
+      {
+        "default": "all",
+        "pattern": "^(all|limit_up|gainers_5)$",
+        "type": "string"
+      }
+    ],
+    [
+      "query",
+      "limit",
+      false,
+      {
+        "default": 100,
+        "maximum": 500,
+        "minimum": 1,
+        "type": "integer"
+      }
+    ]
+  ],
+  "GET /api/v1/study": [
+    [
+      "query",
+      "w",
+      false,
+      {
+        "default": 5,
+        "type": "integer"
+      }
+    ],
+    [
+      "query",
+      "code",
+      false,
+      {
+        "default": "",
+        "pattern": "^([0-9]{6})?$",
+        "type": "string"
+      }
+    ],
+    [
+      "query",
+      "kind",
+      false,
+      {
+        "default": "early",
+        "pattern": "^(up|down|early|low|high)$",
+        "type": "string"
+      }
+    ],
+    [
+      "query",
+      "phase",
+      false,
+      {
+        "default": "",
+        "pattern": "^(\u504f\u5f3a|\u5206\u5316|\u504f\u5f31|\u672a\u77e5)?$",
+        "type": "string"
+      }
+    ]
+  ],
+  "GET /api/v1/symbols": [],
+  "GET /api/v1/version": [],
+  "GET /healthz": [],
+  "POST /api/v1/backfill": [
+    [
+      "query",
+      "days",
+      false,
+      {
+        "default": 10,
+        "maximum": 60,
+        "minimum": 5,
+        "type": "integer"
+      }
+    ]
+  ],
+  "POST /api/v1/desk/cancel": [
+    [
+      "query",
+      "id",
+      true,
+      {
+        "type": "integer"
+      }
+    ],
+    [
+      "header",
+      "x-radar",
+      false,
+      {
+        "default": "",
+        "type": "string"
+      }
+    ]
+  ],
+  "POST /api/v1/desk/order": [
+    [
+      "query",
+      "code",
+      true,
+      {
+        "pattern": "^[0-9]{6}$",
+        "type": "string"
+      }
+    ],
+    [
+      "query",
+      "side",
+      true,
+      {
+        "pattern": "^(buy|sell)$",
+        "type": "string"
+      }
+    ],
+    [
+      "query",
+      "qty",
+      true,
+      {
+        "maximum": 100000,
+        "minimum": 100,
+        "multipleOf": 100,
+        "type": "integer"
+      }
+    ],
+    [
+      "header",
+      "x-radar",
+      false,
+      {
+        "default": "",
+        "type": "string"
+      }
+    ]
+  ],
+  "POST /api/v1/lab/run": [
+    [
+      "header",
+      "x-radar",
+      false,
+      {
+        "default": "",
+        "type": "string"
+      }
+    ]
+  ],
+  "POST /api/v1/refresh": [],
+  "POST /api/v1/research/favorite": [
+    [
+      "query",
+      "code",
+      true,
+      {
+        "pattern": "^[0-9]{6}$",
+        "type": "string"
+      }
+    ],
+    [
+      "query",
+      "add",
+      false,
+      {
+        "default": true,
+        "type": "boolean"
+      }
+    ],
+    [
+      "header",
+      "x-radar",
+      false,
+      {
+        "default": "",
+        "type": "string"
+      }
+    ]
+  ],
+  "POST /api/v1/research/history": [
+    [
+      "query",
+      "years",
+      false,
+      {
+        "default": 3,
+        "type": "integer"
+      }
+    ],
+    [
+      "query",
+      "action",
+      false,
+      {
+        "default": "start",
+        "type": "string"
+      }
+    ],
+    [
+      "header",
+      "x-radar",
+      false,
+      {
+        "default": "",
+        "type": "string"
+      }
+    ]
+  ],
+  "POST /api/v1/sync-industries": []
+}

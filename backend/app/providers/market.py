@@ -25,4 +25,3 @@ class MarketDataProvider:
                 raise RuntimeError(
                     f"全部公开行情源不可用（东财：{eastmoney_error}；新浪：{sina_error}）"
                 ) from sina_error
-

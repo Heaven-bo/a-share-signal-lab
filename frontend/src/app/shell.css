@@ -1,0 +1,58 @@
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.menuShade {
+  position: fixed;
+  inset: 0;
+  background: #020b17bb;
+  z-index: 55;
+}
+.moreMenu {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 56;
+  overflow-y: auto;
+}
+.moreMenu h2 {
+  font-size: 17px;
+}
+.stockOptions {
+  width: min(330px, calc(100vw - 24px));
+  max-height: min(var(--bits-combobox-content-available-height, 300px), 38dvh);
+  overflow: auto;
+  padding: 6px;
+  background: #0e213a;
+  border: 1px solid #34567d;
+  border-radius: 12px;
+  color: #cfe2f9;
+  box-shadow: 0 12px 30px #030a1599;
+  z-index: 80;
+  font-size: 14px;
+}
+.stockOptions [role='option'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 46px;
+  padding: 9px;
+  cursor: pointer;
+}
+.stockOptions [data-highlighted] {
+  background: #144641;
+  border-radius: 6px;
+  color: #82f5d7;
+}
+.stockOptions small {
+  color: #9eb6d2;
+}
+.stockOptions > span {
+  display: block;
+  padding: 10px;
+}

@@ -5,13 +5,10 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any
 
 import httpx
 
-from ..config import settings
 from .eastmoney import CN_TZ, _number
-
 
 logger = logging.getLogger(__name__)
 HISTORY_URL = "http://push2his.eastmoney.com/api/qt/stock/kline/get"

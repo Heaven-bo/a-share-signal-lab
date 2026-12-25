@@ -1,19 +1,101 @@
-.modelLab{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.modelLab .modelGrid,.modelValues{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,355px),1fr));gap:12px}
-.modelLab .modelBox{background:#10243b;border:1px solid #253d57;border-radius:12px;padding:16px;min-width:0}
-.modelLab h3{margin:6px 0;font-size:16px}
-.modelLab small,.modelLab .labrow>span{font-size:12px;color:#a2bada}
-.modelLab select{background:#10243b;color:#e0eefe;border-radius:8px;padding:9px;border:1px solid #34506b;max-width:100%}
-.modelLab label{min-width:0}
-.modelNums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.modelNums span{font-size:12px;color:#9eb6d0}
-.modelNums b{display:block;font-size:clamp(16px,2vw,22px);color:#f0f6ff;margin-top:6px}
-.modelLab .modelRow{margin:0;border-bottom:1px solid #243851;padding:6px}
-.modelRow>summary{display:flex;gap:10px;min-height:44px;align-items:center;font-size:14px}
-.modelRow>summary span{margin-left:auto;color:#b4cae0}
-.modelRow>summary:after{content:'＋'}
-.modelRow[open]>summary:after{content:'−'}
-.modelLab summary{min-height:44px;padding:10px 0;font-size:14px}
-.modelValues{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));font-size:13px;line-height:1.5;color:#b5cde9}
-.modelLab button:disabled{cursor:wait;opacity:.7}
-@media(max-width:580px){.modelLab .modelBox{padding:12px}.modelLab nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.modelLab .modelNums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.modelLab {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.modelLab .modelGrid,
+.modelValues {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 355px), 1fr));
+  gap: 12px;
+}
+.modelLab .modelBox {
+  background: #10243b;
+  border: 1px solid #253d57;
+  border-radius: 12px;
+  padding: 16px;
+  min-width: 0;
+}
+.modelLab h3 {
+  margin: 6px 0;
+  font-size: 16px;
+}
+.modelLab small,
+.modelLab .labrow > span {
+  font-size: 12px;
+  color: #a2bada;
+}
+.modelLab select {
+  background: #10243b;
+  color: #e0eefe;
+  border-radius: 8px;
+  padding: 9px;
+  border: 1px solid #34506b;
+  max-width: 100%;
+}
+.modelLab label {
+  min-width: 0;
+}
+.modelNums {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.modelNums span {
+  font-size: 12px;
+  color: #9eb6d0;
+}
+.modelNums b {
+  display: block;
+  font-size: clamp(16px, 2vw, 22px);
+  color: #f0f6ff;
+  margin-top: 6px;
+}
+.modelLab .modelRow {
+  margin: 0;
+  border-bottom: 1px solid #243851;
+  padding: 6px;
+}
+.modelRow > summary {
+  display: flex;
+  gap: 10px;
+  min-height: 44px;
+  align-items: center;
+  font-size: 14px;
+}
+.modelRow > summary span {
+  margin-left: auto;
+  color: #b4cae0;
+}
+.modelRow > summary:after {
+  content: '＋';
+}
+.modelRow[open] > summary:after {
+  content: '−';
+}
+.modelLab summary {
+  min-height: 44px;
+  padding: 10px 0;
+  font-size: 14px;
+}
+.modelValues {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  font-size: 13px;
+  line-height: 1.5;
+  color: #b5cde9;
+}
+.modelLab button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+@media (max-width: 580px) {
+  .modelLab .modelBox {
+    padding: 12px;
+  }
+  .modelLab nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .modelLab .modelNums {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -5,11 +5,9 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any
 
 import akshare as ak
 
-from ..config import settings
 from .eastmoney import CN_TZ
 
 

@@ -9,6 +9,18 @@
 
 > 数据仅供研究和复盘，不构成任何投资建议。实时行情使用公开网页行情接口；用于生产或商用前，请自行确认数据提供方的授权、频率限制和合规要求。
 
+## v1.6.0 工程化升级
+
+绿联 NAS 使用原 Docker 项目，先停止并备份整个 `data` 目录（含 WAL 文件）。从 [v1.6.0 发行页](https://github.com/Heaven-bo/a-share-signal-lab/releases/tag/v1.6.0) 取得 `compose.version.yml`，核对两个镜像均为 v1.6.0，保留端口、挂载和本地环境变量，再点击「立即部署」。镜像拉取慢时，可从本次 Actions 下载离线包，先导入两个 tar，再使用包内 `compose.yml`。首次启动会登记既有表结构并建立索引，请等待服务就绪。进入「更多 → 版本管理」核对 1.6.0，确认自选、模型批次和模拟记录。需要回退时同时换回 v1.5.0 的两个镜像，必要时停止服务并恢复升级前备份。
+
+### 代码结构与维护
+
+- 前端 `src/app` 维护 14 个入口和原有哈希链接，`src/features` 按研究、模型、分析等功能划分。公共组件在 `src/lib/ui`。通过 `lib/http.ts` 发送请求，`lib/resource.svelte.ts` 管理轮询、取消过期请求与重试。Bits UI 提供候选选择、移动端弹窗及按钮。
+- 后端从 `app.main:create_app` 组装服务。路由与参数约束放在 `app/api`，业务逻辑放在 `services`，特征和训练在 `models`，外部行情适配在 `providers`，后台任务在 `jobs`，数据库操作与迁移在 `storage`。业务、存储和模型层不依赖 HTTP 框架。
+- 继续使用单实例、单 Uvicorn worker，避免重复采集和定时训练。测试时可设置 `JOBS_ENABLED=false` 关闭后台任务。日志级别由 `LOG_LEVEL` 控制，默认 INFO。用页面报错中的请求编号前缀查 API 日志。存活检查走 `/healthz`，Compose 使用 `/readyz` 检查关键表和任务状态，行情新鲜度另看「数据质量」。
+- 数据库升级在 `storage/migrations` 追加编号递增的 SQL 文件，每条语句在独立行结束，不手动提交事务。已登记文件有校验和，禁止修改。先在数据副本上验证，再升级正式库。
+- 安装开发依赖后从根目录运行 `make check`，覆盖 Ruff、后端单测与 v1.5 接口参数对照、前端单测、格式、Svelte 类型检查和生产构建。可分别执行 `make check-api` 和 `make check-web`。发布流水线另用临时数据和浏览器检查 Docker 镜像。
+
 ## v1.5.0 模型研究
 
 在绿联 Docker 原项目停机备份后，将两个镜像切换到 v1.5.0，保留端口、环境变量和挂载。发行版的 compose.version.yml 可直接参考。离线包的两个 tar 导入后请使用包内的 compose.yml。版本管理核对 1.5.0。回退同时改回 v1.4.0，保留备份。
@@ -44,11 +56,11 @@ flowchart LR
   C --> E[历史分析引擎<br/>广度、偏离、行业、复盘]
   D --> F[REST API]
   E --> F
-  F --> G[React 可视化看板]
+  F --> G[Svelte 5 可视化看板]
   G --> H[浏览器 / 云服务器 Nginx]
 ```
 
-技术栈：React + TypeScript + Vite、FastAPI、SQLite（WAL 模式）、Docker Compose、Nginx。单台云服务器使用 Docker volume 持久化数据，无需额外数据库服务。
+技术栈：Svelte 5 + Bits UI + TypeScript + Vite、FastAPI、SQLite（WAL 模式）、Docker Compose、Nginx。单台云服务器使用 Docker volume 持久化数据，无需额外数据库服务。
 
 ## 设计：数据、分析与应用
 
@@ -73,12 +85,12 @@ flowchart LR
 
 ## 本地运行
 
-前提：Python 3.11+、Node.js 18+。本地开发需要两个终端。
+前提：Python 3.12、系统 OpenMP 运行库、Node.js 22.16+。本地开发需要两个终端。
 
 ```bash
 cd backend
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+.venv/bin/pip install -r requirements-dev.txt
 .venv/bin/uvicorn app.main:app --reload --port 8000
 ```
 
