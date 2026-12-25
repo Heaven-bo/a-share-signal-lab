@@ -2,8 +2,8 @@ const {chromium}=require('playwright-core')
 const assert=require('node:assert/strict')
 ;(async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true})
+ const page=await browser.newPage({hasTouch:true})
  try{
-  const page=await browser.newPage({hasTouch:true})
   page.setDefaultTimeout(20000)
   const errors=[]
   page.on('pageerror',e=>{console.error(page.url(),e.message);errors.push(e.message)})
@@ -62,7 +62,7 @@ const assert=require('node:assert/strict')
     await page.getByText(/-1.00 pp/).waitFor()
     await page.getByRole('button',{name:/低位上冲/}).tap()
     await page.getByText('查看触发依据与资金变化').tap()
-    await page.getByText(/首次窗口主力净额变化 缺数据/).waitFor()
+    await page.getByText('首次窗口主力净额变化 缺数据').waitFor()
     await fits()
     await page.getByRole('link',{name:/验证低位上冲/}).tap()
     await page.getByRole('heading',{name:/信号验证.*5 分钟/}).waitFor()
@@ -115,5 +115,8 @@ const assert=require('node:assert/strict')
   await fits()
   assert.equal(await page.getByText(/页面加载失败/).count(),0)
   assert.deepEqual(errors,[])
+ }catch(error){
+  console.error('UI failure',page.url(),page.viewportSize(),(await page.locator('body').innerText()).slice(0,1200))
+  throw error
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
