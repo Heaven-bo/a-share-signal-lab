@@ -17,8 +17,8 @@
     <summary>展开全市场统计、行业热度和强势股名单</summary>
     <section class="metrics">
       <article class="metric">
-        <p>涨停股票</p>
-        <strong>{today.limit_up_count}</strong><span>普通股 ≥9.97%，ST ≥4.97%</span>
+        <p>当前封板 · {today.captured_at?.slice(11, 19)}</p>
+        <strong>{today.limit_up_count}</strong><span><a href="#ladder">查看涨停梯队 →</a></span>
       </article>
       <article class="metric">
         <p>涨超 5%</p>
@@ -86,7 +86,7 @@
         <div class="chips">
           {#each data.recurring as item}<div class="chip">
               <strong>{item.name}</strong><span>{item.code} · {item.industry}</span><b
-                >{item.signal_days} 日信号 / {item.limit_up_days} 停</b
+                >{item.signal_days} 日信号 / {item.limit_up_days} 日曾封板</b
               >
             </div>{/each}
         </div>

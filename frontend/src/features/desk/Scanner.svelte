@@ -10,7 +10,7 @@
   const query = resource<Screen>(() => {
     const path = 'screen'
     return path ? '/api/v1/desk/' + path : ''
-  }, 45000)
+  }, 60000)
   const data = $derived(query.data)
   let mode = $state(untrack(() => (ladder ? '全部封板' : '低位观察')))
   function change(next: typeof mode) {
@@ -72,7 +72,7 @@
 
 <div class="labrow">
   <h2>{ladder ? '涨停梯队' : '条件选股'}</h2>
-  <span>{data?.day} · {codes.length} 家</span>
+  <span>{data?.day} {data?.captured_at?.slice(11, 19)} · {mode} {codes.length} 家</span>
 </div>
 <Failure {query} />
 {#if ladder && data}<div class="labstats">
@@ -91,7 +91,8 @@
     >{/each}
 </nav>
 {#if ladder}<p>
-    按现有涨幅阈值估算，触板回落按日内最高价判定。前一交易日 {data?.previous ||
+    当前封板与市场总览使用相同口径，按有效成交和最新涨幅估算（普通股 ≥9.97%，ST
+    ≥4.97%）。触板回落按日内最高价判定。前一交易日 {data?.previous ||
       '缺少日历'}，加号表示更早记录不完整，未确认为首板。
   </p>{:else}
   <p>

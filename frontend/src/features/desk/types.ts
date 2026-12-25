@@ -16,7 +16,8 @@ export type Stock = {
   position: number | null
 }
 export type Screen = {
-  day: string
+  captured_at: string | null
+  day: string | null
   previous: string
   items: Stock[]
   eligible: number

@@ -114,6 +114,27 @@ const assert=require('node:assert/strict')
   await page.getByText(/后端版本 [0-9]/).waitFor()
   await fits()
   assert.equal(await page.getByText(/页面加载失败/).count(),0)
+  // One sealed stock and one that reopened. Both pages must show the same snapshot.
+  const captured_at='2026-10-21T14:00:00+08:00'
+  const signals=[{code:'600001',name:'封板样本',is_limit_up:1,is_gt5:1,pct_change:10},
+    {code:'600002',name:'回落样本',is_limit_up:0,was_limit_up:1,is_gt5:1,pct_change:6}]
+  await page.route('**/api/v1/dashboard?*',r=>r.fulfill({json:{
+    meta:{trade_date:'2026-10-21',window_days:1},today:{captured_at,limit_up_count:1,
+      gainers_5_count:2,gainers_5_ex_limit_up:1},comparison:{available:false},sectors:[],
+    signals,history:[],recurring:[]}}))
+  await page.route('**/api/v1/desk/screen',r=>r.fulfill({json:{day:'2026-10-21',captured_at,
+    items:signals.map(s=>({...s,pct:s.pct_change,streak:s.is_limit_up,broken:!s.is_limit_up})),eligible:0}}))
+  await page.goto('http://127.0.0.1:8080/?snapshot=1',{waitUntil:'domcontentloaded'})
+  await page.getByText(/展开全市场统计/).tap()
+  const metric=page.locator('.metric').filter({hasText:'当前封板 · 14:00:00'})
+  assert.equal(await metric.locator('strong').innerText(),'1')
+  await page.getByText('曾封板',{exact:true}).waitFor()
+  await page.getByRole('button',{name:'当前封板'}).tap()
+  assert.equal(await page.locator('.table-panel tbody tr').count(),1)
+  await metric.getByRole('link',{name:/查看涨停梯队/}).tap()
+  await page.getByText(/14:00:00.*全部封板 1 家/).waitFor()
+  assert.equal(await page.locator('.stockCards article').count(),1)
+  await page.getByText('封板样本',{exact:true}).waitFor()
   assert.deepEqual(errors,[])
  }catch(error){
   console.error('UI failure',page.url(),page.viewportSize(),(await page.locator('body').innerText()).slice(0,1200))

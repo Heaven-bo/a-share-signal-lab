@@ -15,6 +15,8 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
+from app.common import limits
+
 from ..config import settings
 
 EASTMONEY_URLS = (
@@ -74,8 +76,7 @@ def _is_limit_up(name: str, pct_change: float | None) -> bool:
     if pct_change is None:
         return False
     # 主板普通股 10%，ST/*ST 5%。价格精度和除权会带来极小差异，给 0.03pct 容差。
-    threshold = 4.97 if "ST" in name.upper() else 9.97
-    return pct_change >= threshold
+    return pct_change >= limits(name)
 
 
 class EastmoneyProvider:

@@ -3,9 +3,11 @@
 from collections import defaultdict
 from datetime import datetime
 
+from app.common import limits
 from app.errors import ServiceError
 from app.providers.eastmoney import CN_TZ
 from app.storage.database import connection
+from app.storage.market import SNAPSHOT
 from app.storage.queries import query
 
 
@@ -85,14 +87,11 @@ def heat(w: int = 5):
     )
 
 
-def limits(name):
-    return 4.97 if "ST" in (name or "").upper() else 9.97
-
-
 def screening(c):
-    day = c.execute("SELECT max(trade_date) FROM market_observations").fetchone()[0]
+    day, stamp = c.execute("""SELECT trade_date,max(captured_at) FROM market_observations
+        WHERE trade_date=(SELECT max(trade_date) FROM market_observations)""").fetchone()
     if not day:
-        return dict(day=None, items=[], previous=None, promotion=None, eligible=0)
+        return dict(day=None, captured_at=None, items=[], previous=None, promotion=None, eligible=0)
     previous = [
         r[0] for r in c.execute("SELECT day FROM sessions WHERE day<? ORDER BY day DESC LIMIT 20", (day,))
     ]
@@ -101,8 +100,8 @@ def screening(c):
         previous = []
     rows = query(
         c,
-        """SELECT code,name,industry,price,pct_change pct,turnover_rate turnover,
-        high_price,previous_close,volume,captured_at FROM market_observations WHERE trade_date=? AND price>0""",
+        f"""SELECT code,name,industry,price,pct_change pct,turnover_rate turnover,
+        high_price,previous_close,volume,captured_at,sealed FROM {SNAPSHOT} WHERE trade_date=? AND price>0""",
         day,
     )
     history = defaultdict(dict)
@@ -145,7 +144,7 @@ def screening(c):
                 break
             streak += 1
         live = (r["volume"] or 0) > 0 and r["pct"] is not None
-        sealed = live and r["pct"] >= threshold
+        sealed = bool(r.pop("sealed"))
         touched = bool(
             live
             and r["high_price"]
@@ -175,6 +174,7 @@ def screening(c):
         )
     return dict(
         day=day,
+        captured_at=stamp,
         previous=previous[0] if previous else None,
         items=rows,
         eligible=eligible,
@@ -184,6 +184,7 @@ def screening(c):
 
 def screen():
     with connection() as c:
+        c.execute("BEGIN")
         return screening(c)
 
 

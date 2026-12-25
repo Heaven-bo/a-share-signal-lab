@@ -17,6 +17,7 @@
   const stamp = $derived(dashboard.data?.today?.captured_at?.slice(11, 19) ?? '')
   function navigate() {
     page = route(location.hash)
+    if (page === 'overview' || page === 'ladder') dashboard.reload()
     window.scrollTo(0, 0)
   }
   async function action(kind: string) {
@@ -32,7 +33,7 @@
         message = '已回填 ' + r.inserted + ' 条 · ' + r.days + ' 个交易日 · 失败 ' + r.failed + ' 只'
       if (kind === 'sync-industries') message = '已更新 ' + r.updated_rows + ' 条行业数据'
       dashboard.reload()
-      if (page === 'overview' || page === 'analysis') revision++
+      if (['overview', 'analysis', 'ladder', 'screen'].includes(page)) revision++
     } catch (e) {
       message = describe(e)
       failed = true

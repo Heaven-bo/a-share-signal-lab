@@ -7,7 +7,7 @@
   const percent = (value: number | null | undefined, digits = 2) =>
     value == null ? '—' : `${value > 0 ? '+' : ''}${value.toFixed(digits)}%`
   const formatTime = (iso: string | null | undefined) => {
-    if (!iso) return '等待采集'
+    if (!iso) return '—'
     return new Intl.DateTimeFormat('zh-CN', {
       timeZone: 'Asia/Shanghai',
       hour: '2-digit',
@@ -24,6 +24,11 @@
     filter: 'all' | 'limit' | 'strong'
     setFilter: (value: 'all' | 'limit' | 'strong') => void
   } = $props()
+  let visible = $state(100)
+  function select(value: typeof filter) {
+    visible = 100
+    setFilter(value)
+  }
   const filtered = $derived(
     signals.filter((item) => filter === 'all' || (filter === 'limit' ? item.is_limit_up : item.is_gt5)),
   )
@@ -32,14 +37,13 @@
 <section class="panel table-panel">
   <div class="panel-heading table-heading">
     <div>
-      <p class="eyebrow">当日触发记录</p>
-      <h2>强势信号股票</h2>
+      <p class="eyebrow">最新快照 · 全部含当日曾触发记录</p>
+      <h2>强势信号股票 · {filtered.length} 家</h2>
     </div>
     <div class="segmented" role="group" aria-label="信号类型">
-      <button class={filter === 'all' ? 'active' : ''} onclick={() => setFilter('all')}>全部</button>
-      <button class={filter === 'limit' ? 'active' : ''} onclick={() => setFilter('limit')}>涨停</button>
-      <button class={filter === 'strong' ? 'active' : ''} onclick={() => setFilter('strong')}
-        >涨超 5%</button
+      <button class={filter === 'all' ? 'active' : ''} onclick={() => select('all')}>全部</button>
+      <button class={filter === 'limit' ? 'active' : ''} onclick={() => select('limit')}>当前封板</button>
+      <button class={filter === 'strong' ? 'active' : ''} onclick={() => select('strong')}>涨超 5%</button
       >
     </div>
   </div>
@@ -53,10 +57,12 @@
         ></thead
       >
       <tbody>
-        {#each filtered as item}<tr>
+        {#each filtered.slice(0, visible) as item (item.code)}<tr>
             <td><strong>{item.name}</strong><small>{item.code}</small></td> <td>{item.industry}</td>
             <td
-              >{#if item.is_limit_up}<span class="badge limit">涨停</span>{:else}<span
+              >{#if item.is_limit_up}<span class="badge limit">当前封板</span
+                >{:else if item.was_limit_up}<span class="badge strong">曾封板</span
+                >{:else if !item.is_gt5}<span class="badge strong">曾涨超 5%</span>{:else}<span
                   class="badge strong">强势</span
                 >{/if}</td
             > <td>{num(item.price, 2)}</td> <td class="rise">{percent(item.pct_change)}</td>
@@ -67,4 +73,7 @@
       </tbody>
     </table>
   </div>
+  {#if filtered.length > visible}<button onclick={() => (visible += 100)}
+      >继续显示（剩余 {filtered.length - visible} 家）</button
+    >{/if}
 </section>

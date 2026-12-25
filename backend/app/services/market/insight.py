@@ -5,7 +5,7 @@ from typing import Any
 
 from app.services.intraday import rank
 from app.storage.database import connection
-from app.storage.market import _recent_trade_dates, _rows_as_dicts
+from app.storage.market import SNAPSHOT, _recent_trade_dates, _rows_as_dicts
 
 
 def _is_main_board(code: str) -> bool:
@@ -18,20 +18,19 @@ def _is_main_board(code: str) -> bool:
 def _industry_metrics(conn: sqlite3.Connection, trade_date: str) -> list[dict[str, Any]]:
     """按行业聚合核心指标，作为多个图表的共用数据源。"""
     rows = conn.execute(
-        """
+        f"""
         SELECT
             COALESCE(NULLIF(mo.industry, ''), '未分类') AS industry,
             COUNT(*) AS stock_count,
-            SUM(CASE WHEN ds.is_limit_up = 1 THEN 1 ELSE 0 END) AS limit_up_count,
-            SUM(CASE WHEN mo.pct_change > 5 THEN 1 ELSE 0 END) AS gainer_count,
+            SUM(mo.sealed) AS limit_up_count,
+            SUM(CASE WHEN mo.strong THEN 1 ELSE 0 END) AS gainer_count,
             SUM(CASE WHEN mo.pct_change < -5 THEN 1 ELSE 0 END) AS loser_count,
             ROUND(AVG(mo.pct_change), 3) AS avg_pct_change,
             ROUND(AVG(mo.turnover_rate), 3) AS avg_turnover,
             ROUND(SUM(COALESCE(mo.amount, 0)) / 100000000, 2) AS total_amount_billion,
             ROUND(MAX(mo.pct_change), 2) AS max_pct_change,
             ROUND(MIN(mo.pct_change), 2) AS min_pct_change
-        FROM market_observations mo
-        LEFT JOIN daily_signals ds ON ds.trade_date = mo.trade_date AND ds.code = mo.code
+        FROM {SNAPSHOT} mo
         WHERE mo.trade_date = ?
         GROUP BY COALESCE(NULLIF(mo.industry, ''), '未分类')
         """,
@@ -92,17 +91,16 @@ def _hot_themes(metrics: list[dict[str, Any]]) -> dict[str, Any]:
 def _retail_concentration(conn: sqlite3.Connection, trade_date: str) -> dict[str, Any]:
     """游资集中板块：高换手 + 强势涨幅 + 中小成交额的行业。"""
     rows = conn.execute(
-        """
+        f"""
         SELECT
             COALESCE(NULLIF(mo.industry, ''), '未分类') AS industry,
             COUNT(*) AS stock_count,
-            SUM(CASE WHEN mo.pct_change > 5 THEN 1 ELSE 0 END) AS gainer_count,
-            SUM(CASE WHEN ds.is_limit_up = 1 THEN 1 ELSE 0 END) AS limit_up_count,
+            SUM(CASE WHEN mo.strong THEN 1 ELSE 0 END) AS gainer_count,
+            SUM(mo.sealed) AS limit_up_count,
             ROUND(AVG(mo.pct_change), 3) AS avg_pct_change,
             ROUND(AVG(mo.turnover_rate), 3) AS avg_turnover,
             ROUND(SUM(COALESCE(mo.amount, 0)) / 100000000, 2) AS total_amount_billion
-        FROM market_observations mo
-        LEFT JOIN daily_signals ds ON ds.trade_date = mo.trade_date AND ds.code = mo.code
+        FROM {SNAPSHOT} mo
         WHERE mo.trade_date = ?
         GROUP BY COALESCE(NULLIF(mo.industry, ''), '未分类')
         HAVING avg_turnover > 3.0 AND gainer_count > 0
@@ -134,9 +132,8 @@ def _main_board_hot_stocks(
         f"""
         SELECT mo.code, mo.name, mo.industry, mo.pct_change, mo.turnover_rate,
                ROUND(mo.amount / 100000000, 2) AS amount_billion,
-               CASE WHEN ds.is_limit_up = 1 THEN 1 ELSE 0 END AS is_limit_up
-        FROM market_observations mo
-        LEFT JOIN daily_signals ds ON ds.trade_date = mo.trade_date AND ds.code = mo.code
+               mo.sealed AS is_limit_up
+        FROM {SNAPSHOT} mo
         WHERE mo.trade_date = ?
           AND mo.industry IN ({industry_placeholders})
           AND mo.pct_change > 5

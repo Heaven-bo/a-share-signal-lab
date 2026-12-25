@@ -4,8 +4,9 @@ export type Signal = {
   industry: string
   is_limit_up: number
   is_gt5: number
-  first_seen_at: string
-  last_seen_at: string
+  was_limit_up: number
+  first_seen_at: string | null
+  last_seen_at: string | null
   highest_pct_change: number | null
   price: number | null
   pct_change: number | null

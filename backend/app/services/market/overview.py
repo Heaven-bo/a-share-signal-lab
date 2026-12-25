@@ -83,6 +83,7 @@ def _insights(
 
 def dashboard(window: int = 20) -> dict[str, Any]:
     with connection() as conn:
+        conn.execute("BEGIN")  # Pin all reads to the same SQLite snapshot.
         dates = _recent_trade_dates(conn, window)
         if not dates:
             return {
@@ -115,7 +116,7 @@ def dashboard(window: int = 20) -> dict[str, Any]:
             "today": today,
             "history": series,
             "sectors": sectors,
-            "signals": _signals(conn, trade_date, limit=100),
+            "signals": _signals(conn, trade_date, limit=None),
             "comparison": comparison,
             "recurring": _recurring_signals(conn, dates),
             "follow_through": follow,
@@ -125,6 +126,7 @@ def dashboard(window: int = 20) -> dict[str, Any]:
 
 def stock_signals(category: str = "all", limit: int = 100) -> dict[str, Any]:
     with connection() as conn:
+        conn.execute("BEGIN")  # Pin all reads to the same SQLite snapshot.
         dates = _recent_trade_dates(conn, 1)
         if not dates:
             return {"trade_date": None, "items": []}
