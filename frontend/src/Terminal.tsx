@@ -9,7 +9,7 @@ type Replay={
  trades:{day:string;signal:string;side:string;qty:number;price:number;fee:number;pnl:number|null}[]
  rounds:number;skipped:number;win:number|null;holding:number;drawdown:number
 }
-const routes={overview:'市场总览',research:'异动研究',heat:'板块热力',screen:'条件选股',chart:'个股日 K',opening:'开盘竞价',ladder:'涨停梯队',cycle:'情绪与龙头',analysis:'深度分析',test:'策略回测',paper:'模拟账户',quality:'数据质量',system:'版本管理'}
+const routes={overview:'市场总览',research:'异动研究',heat:'板块热力',screen:'条件选股',chart:'个股日 K',opening:'开盘竞价',ladder:'涨停梯队',cycle:'情绪与龙头',lab:'模型研究',analysis:'深度分析',test:'策略回测',paper:'模拟账户',quality:'数据质量',system:'版本管理'}
 const current=()=>/^#(?:(?:chart|research)\/[0-9]{6}|study\/(?:low|early|down))$/.test(location.hash)?location.hash.slice(1):Object.keys(routes).find(x=>x===location.hash.slice(1))||'overview'
 export function usePage(){
  const [page,set]=useState(current)

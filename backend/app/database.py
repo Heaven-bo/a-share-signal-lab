@@ -87,6 +87,8 @@ def initialize_database() -> None:
         conn.executescript(SCHEMA)
         from .desk import SCHEMA as desk_schema
         conn.executescript(desk_schema)
+        from .model_lab import SCHEMA as lab_schema
+        conn.executescript(lab_schema)
 
 
 def _add_column_if_missing(conn: sqlite3.Connection, table: str, column: str, definition: str) -> None:

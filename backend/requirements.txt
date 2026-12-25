@@ -4,4 +4,4 @@ httpx==0.28.1
 akshare==1.18.91
 baostock==0.9.3
 scikit-learn==1.5.2
-
+lightgbm==4.6.0

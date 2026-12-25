@@ -81,9 +81,29 @@ const assert=require('node:assert/strict')
     await navigate('模拟账户','模拟账户')
     await page.getByText('100,000').first().waitFor()
     await fits()
+    await navigate('模型研究','模型研究')
+    await page.getByRole('heading',{name:'尚无研究批次'}).waitFor()
+    await page.getByText('81 个因子',{exact:true}).tap()
+    await page.getByRole('button',{name:'下跌风险'}).tap()
+    await page.getByText(/任一收盘价/).waitFor()
+    await fits()
     await navigate('数据质量','数据质量')
     await fits()
   }
+  const run={id:1,day:'2025-10-08',version:'eod-1.0',mode:'replay',created:'2025-11-01T16:00',revision:'test'}
+  const item={name:'生益科技',code:'600183',rank:92.8,linear:61.2,effects:[{name:'日涨跌幅',value:2.1,impact:.12}],values:[2.1],ret:null}
+  await page.route('**/api/v1/lab?*',route=>route.fulfill({json:{current:run,runs:[run],busy:false,
+    version:'eod-1.0',factors:['日涨跌幅'],coverage:[{name:'日涨跌幅',train:100,current:100}],
+    report:{days:60,samples:600,status:'research',folds:[],auc:.55,lr:.52,positive:30},
+    tracking:{days:0,matched:0,missing:0,recent:[]},items:[item]}}))
+  await page.setViewportSize({width:320,height:760})
+  await navigate('模型研究','模型研究')
+  await box.fill('生益科技')
+  await page.getByRole('option',{name:/生益科技/}).tap()
+  await page.getByRole('heading',{name:'个股留档'}).waitFor()
+  await page.getByText('92.8 分位').tap()
+  await page.getByText('日涨跌幅 · 2.1',{exact:true}).first().waitFor()
+  await fits()
   assert.deepEqual(errors,[])
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

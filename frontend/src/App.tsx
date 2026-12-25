@@ -1,3 +1,4 @@
+import ModelLab,{VerifiedModels} from './ModelLab'
 import {Brief} from './Evidence'
 import Desk from './Desk'
 import { Backtest, Cycle, Navigation, System, usePage } from './Terminal'
@@ -804,7 +805,8 @@ export default function App() {
       <Navigation page={page}/>
       {['chart','heat','screen','opening','ladder','paper','quality'].includes(page.split('/')[0])&&<Desk page={page}/>}
       {['research','study'].includes(page.split('/')[0]) && <Research key={page} route={page}/>}
-      {page==='overview' && <Brief/>}
+      {page==='overview' && <><Brief/><VerifiedModels/></>}
+      {page==='lab' && <ModelLab/>}
       {page==='cycle' && <Cycle/>}
       {page==='test' && <Backtest/>}
       {page==='system' && <System/>}

@@ -14,6 +14,7 @@ from .collector import MarketCollector
 from .config import settings
 from .database import initialize_database
 from .evidence import router as evidence_router
+from .model_lab import router as lab_router, schedule
 from .desk import router as desk_router
 from .tasks import maintenance, router
 from .terminal import VERSION, router as terminal_router
@@ -27,12 +28,14 @@ async def lifespan(_: FastAPI):
     initialize_database()
     task = asyncio.create_task(collector.run_forever(), name="market-collector")
     worker = asyncio.create_task(maintenance(), name="history")
+    lab = asyncio.create_task(schedule(), name="model-lab")
     try:
         yield
     finally:
         task.cancel()
         worker.cancel()
-        await asyncio.gather(task, worker, return_exceptions=True)
+        lab.cancel()
+        await asyncio.gather(task, worker, lab, return_exceptions=True)
 
 
 app = FastAPI(
@@ -43,6 +46,7 @@ app = FastAPI(
 )
 app.include_router(router)
 app.include_router(evidence_router)
+app.include_router(lab_router)
 app.include_router(desk_router)
 app.include_router(terminal_router)
 app.add_middleware(
