@@ -28,15 +28,15 @@ export function chartTooltip(formatter: (index: number) => string) {
     trigger: 'axis' as const,
     triggerOn: 'mousemove|click' as const,
     confine: true,
-    backgroundColor: 'rgba(8, 18, 34, 0.96)',
-    borderColor: 'rgba(176, 207, 255, 0.28)',
+    backgroundColor: 'var(--surface)',
+    borderColor: 'var(--line)',
     borderWidth: 1,
-    textStyle: { color: '#e6effe', fontSize: 12 },
+    textStyle: { color: 'var(--ink)', fontSize: 12 },
     axisPointer: {
       type: 'cross' as const,
       lineStyle: { color: 'rgba(255, 196, 94, 0.45)' },
       crossStyle: { color: 'rgba(255, 196, 94, 0.45)' },
-      label: { backgroundColor: '#1b3556', color: '#e6effe' },
+      label: { backgroundColor: 'var(--soft)', color: 'var(--ink)' },
     },
     formatter: (raw: unknown) => {
       const list = (Array.isArray(raw) ? raw : [raw]) as TooltipParam[]
@@ -54,14 +54,14 @@ export function tipCard(title: string, rows: Array<[string, string]>) {
     .map(
       ([label, value]) =>
         `<div style="display:flex;justify-content:space-between;gap:18px;margin-top:4px;font-size:12px">` +
-        `<span style="color:#9cb0ca">${escapeText(label)}</span>` +
-        `<b style="color:#e6effe;font-weight:600">${escapeText(value)}</b></div>`,
+        `<span style="color:var(--text)">${escapeText(label)}</span>` +
+        `<b style="color:var(--ink);font-weight:600">${escapeText(value)}</b></div>`,
     )
     .join('')
-  return `<div style="min-width:176px"><div style="color:#f6d48a;font-weight:700">${escapeText(title)}</div>${body}</div>`
+  return `<div style="min-width:176px"><div style="color:var(--gold);font-weight:700">${escapeText(title)}</div>${body}</div>`
 }
 
-export const axisText = { color: '#7f95b3', fontSize: 10 }
-export const splitLine = { lineStyle: { color: 'rgba(151, 177, 218, 0.16)' } }
-export const legendText = { color: '#9cb0ca', fontSize: 11 }
+export const axisText = { color: 'var(--muted)', fontSize: 10 }
+export const splitLine = { lineStyle: { color: 'var(--line)' } }
+export const legendText = { color: 'var(--text)', fontSize: 11 }
 export { echarts }

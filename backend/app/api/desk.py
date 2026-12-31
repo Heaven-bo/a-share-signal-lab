@@ -1,27 +1,32 @@
 from fastapi import APIRouter, Depends, Query
 
 from app.api.dependencies import require_action
+from app.api.snapshot import snapshot
 from app.services import desk as service
 
 router = APIRouter(prefix="/api/v1/desk", tags=["desk"])
 
 
 @router.get("/opening")
+@snapshot
 def opening():
     return service.opening()
 
 
 @router.get("/heat")
+@snapshot
 def heat(w: int = Query(5)):
     return service.heat(w)
 
 
 @router.get("/screen")
+@snapshot
 def screen():
     return service.screen()
 
 
 @router.get("/chart")
+@snapshot
 def chart(code: str = Query(pattern="^[0-9]{6}$")):
     return service.chart(code)
 

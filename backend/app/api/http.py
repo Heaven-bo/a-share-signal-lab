@@ -30,12 +30,14 @@ def configure_http(app: FastAPI) -> None:
             status = 503 if isinstance(exc, sqlite3.OperationalError) else 500
             response = JSONResponse({"detail": "服务暂时不可用", "request_id": key}, status_code=status)
         response.headers["X-Request-ID"] = key
+        elapsed = (time.monotonic() - start) * 1000
+        response.headers["Server-Timing"] = f"api;dur={elapsed:.1f}"
         log.info(
             "id=%s method=%s path=%s status=%s duration_ms=%.1f",
             key,
             request.method,
             request.url.path,
             response.status_code,
-            (time.monotonic() - start) * 1000,
+            elapsed,
         )
         return response

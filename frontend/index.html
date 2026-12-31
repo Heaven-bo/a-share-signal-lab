@@ -4,6 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#08111f" />
+    <script>
+      (() => {
+        let mode = 'auto'
+        try { mode = localStorage.getItem('radar-theme') || mode } catch {}
+        if (!['light', 'dark', 'auto'].includes(mode)) mode = 'auto'
+        document.documentElement.dataset.mode = mode
+        document.documentElement.dataset.theme = mode === 'dark' || (mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'
+      })()
+    </script>
     <title>A 股强势信号雷达</title>
   </head>
   <body>

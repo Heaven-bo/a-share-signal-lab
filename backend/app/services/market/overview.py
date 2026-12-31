@@ -81,6 +81,21 @@ def _insights(
     return insights
 
 
+def overview():
+    """First paint: latest quote stats and intraday breadth, no history or stock lists."""
+    with connection() as conn:
+        conn.execute("BEGIN")
+        dates = _recent_trade_dates(conn, 1)
+        if not dates:
+            return {"day": None, "today": None, "trend": []}
+        day = dates[-1]
+        trend = [
+            dict(row)
+            for row in conn.execute("SELECT m,breadth,score FROM mood WHERE day=? ORDER BY m", (day,))
+        ]
+        return {"day": day, "today": _today_summary(conn, day), "trend": trend}
+
+
 def dashboard(window: int = 20) -> dict[str, Any]:
     with connection() as conn:
         conn.execute("BEGIN")  # Pin all reads to the same SQLite snapshot.

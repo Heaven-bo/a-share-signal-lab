@@ -25,17 +25,28 @@ def calendar(c, today):
     return [d for (d,) in c.execute("SELECT day FROM sessions WHERE day<=? ORDER BY day", (today,))]
 
 
-def prices(c, start, end):
+def prices(c, start, end, code=""):
     """Daily quotes keyed by session. A missing observation never shifts a horizon."""
     result = defaultdict(dict)
+    # For a single stock only load its own prices and peers present on signal days.
+    params = (start, end, start, end)
+    prefix = suffix = ""
+    if code:
+        prefix = """WITH peers(stock) AS (
+            SELECT ? UNION SELECT u.code FROM constituents u
+            JOIN constituents f ON f.day=u.day AND u.industry=f.industry
+            WHERE f.code=? AND u.day BETWEEN ? AND ? AND f.industry NOT IN ('','-','未知','未分类')
+        ) """
+        suffix = " AND code IN (SELECT stock FROM peers)"
+        params = (code, code, start, end, *params)
     for day, code, op, close in c.execute(
-        """
+        f"""{prefix}
         SELECT trade_date,code,open_price,price FROM market_observations
-        WHERE trade_date BETWEEN ? AND ? AND volume>0 AND price>0 AND substr(captured_at,12,5)>='15:00'
+        WHERE trade_date BETWEEN ? AND ? AND volume>0 AND price>0 AND substr(captured_at,12,5)>='15:00' {suffix}
         UNION ALL
-        SELECT day,code,open,close FROM bars WHERE day BETWEEN ? AND ? AND volume>0 AND close>0
+        SELECT day,code,open,close FROM bars WHERE day BETWEEN ? AND ? AND volume>0 AND close>0 {suffix}
         """,
-        (start, end, start, end),
+        params,
     ):
         result[day][code] = (op, close)
     return result
@@ -92,15 +103,18 @@ def signals(c, day, w, history, daily, code=""):
     return list(seen.values())
 
 
-def flows(c, day, m, w):
+def _frame(c, day, m):
+    row = c.execute("SELECT data FROM archive WHERE day=? AND m=?", (day, m)).fetchone()
+    return json.loads(zlib.decompress(row[0])) if row else {}
+
+
+def flows(c, day, m, w, last=None):
     """Use the same endpoints for every stock. Stored speeds enforce continuity."""
     if m - w < (780 if m >= 780 else 570):
         return [], 0, 0
-    frames = {
-        t: json.loads(zlib.decompress(blob))
-        for t, blob in c.execute("SELECT m,data FROM archive WHERE day=? AND m IN (?,?)", (day, m - w, m))
-    }
-    first, last = frames.get(m - w, {}), frames.get(m, {})
+    first = _frame(c, day, m - w)
+    if last is None:
+        last = _frame(c, day, m)
     groups = defaultdict(list)
     covered = eligible = 0
     for code, sector in c.execute("SELECT code,industry FROM market_observations WHERE trade_date=?", (day,)):
@@ -137,13 +151,12 @@ def brief(c):
     history = days[-21:-1] if days and days[-1] == day else []
     daily = prices(c, history[0], history[-1]) if history else {}
     rows = signals(c, day, 5, history, daily)
-    frame = c.execute("SELECT data FROM archive WHERE day=? AND m=?", (day, m)).fetchone()
-    current = {k: v[1] for k, v in json.loads(zlib.decompress(frame[0])).items()} if frame else {}
+    current = _frame(c, day, m)
     stars = {x for (x,) in c.execute("SELECT code FROM favorites")}
     sectors = defaultdict(lambda: [0, 0])
     start = max(780 if m >= 780 else 570, m - 14)
     for row in rows:
-        row["current"] = current.get(row["code"])
+        row["current"] = current[row["code"]][1] if row["code"] in current else None
         row["watch"] = row["code"] in stars
         row["active"] = row["last"] >= start
         if row["active"] and row["industry"] not in UNKNOWN:
@@ -157,7 +170,7 @@ def brief(c):
     early = [x for x in rows if x["early"]]
     low = [x for x in early if x["low"]]
     risk = [x for x in rows if not x["up"] and (x["high"] or x["watch"] or x["active"])]
-    flow, covered, total = flows(c, day, m, 5)
+    flow, covered, total = flows(c, day, m, 5, current)
     session_open = 780 if m >= 780 else 570
     last = (
         c.execute(
@@ -223,6 +236,41 @@ def matches(row, kind):
     }[kind]
 
 
+def study_rows(c, day, w, code, kind, phase, history, daily):
+    """For validation only the first trigger in one direction is needed.
+
+    SQLite takes bare columns from the row with the unique minimum minute
+    (the pulse primary key ensures there are no ties for one stock/window).
+    """
+    direction = "move>0" if kind in ("up", "early", "low") else "move<=0"
+    extra = "AND code=?" if code else ""
+    args = (day, w, code) if code else (day, w)
+    sql = f"""WITH first AS (
+        SELECT day,code,min(m) m,name,industry,price
+        FROM pulse_log WHERE day=? AND w=? AND {direction} {extra} GROUP BY code
+    )
+    SELECT p.code,p.m,p.name,p.industry,p.price,b.breadth,coalesce(u.prev,o.previous_close)
+    FROM first p LEFT JOIN mood b USING(day,m)
+    LEFT JOIN constituents u ON u.day=p.day AND u.code=p.code
+    LEFT JOIN market_observations o ON o.trade_date=p.day AND o.code=p.code
+    ORDER BY p.m,p.code"""
+    for stock, m, name, industry, price, breadth, prev in c.execute(sql, args):
+        if phase and regime(breadth) != phase:
+            continue
+        if kind in ("early", "low") and (
+            not prev or prev <= 0 or not -2 <= round(100 * (price / prev - 1), 2) < 4
+        ):
+            continue
+        if kind in ("low", "high"):
+            closes = [daily[d][stock][1] for d in history if stock in daily[d]]
+            if len(closes) < 15 or max(closes) == min(closes):
+                continue
+            pos = round(100 * (price - min(closes)) / (max(closes) - min(closes)), 1)
+            if (kind == "low" and pos > 35) or (kind == "high" and pos < 80):
+                continue
+        yield dict(code=stock, m=m, name=name, industry=industry)
+
+
 def study(c, today, w, code, kind, phase):
     days = calendar(c, today)
     now = datetime.now(CN_TZ)
@@ -236,21 +284,26 @@ def study(c, today, w, code, kind, phase):
     ]
     known = [d for d in stamps if d in index]
     end = min(len(days) - 1, index[known[0]] + max(HORIZONS)) if known else 0
-    daily = prices(c, days[max(0, index[known[-1]] - 20)], days[end]) if known else {}
+    daily = prices(c, days[max(0, index[known[-1]] - 20)], days[end], code) if known else {}
     bench = {d: (op, cl) for d, op, cl in c.execute("SELECT * FROM benchmark WHERE day<=?", (today,))}
     totals = {h: dict(h=h, pending=0, missing=0, limit=0) for h in HORIZONS}
     values = {h: defaultdict(list) for h in HORIZONS}
     examples = []
     for day in known:
         i = index[day]
-        rows = [
-            s
-            for s in signals(c, day, w, days[max(0, i - 20) : i], daily, code)
-            if matches(s, kind) and (not phase or phase == s["regime"])
-        ]
+        rows = list(study_rows(c, day, w, code, kind, phase, days[max(0, i - 20) : i], daily))
         if not rows:
             continue
-        sectors = dict(c.execute("SELECT code,industry FROM constituents WHERE day=?", (day,)))
+        if code:
+            sectors = dict(
+                c.execute(
+                    """SELECT code,industry FROM constituents WHERE day=?
+            AND industry=(SELECT industry FROM constituents WHERE day=? AND code=?)""",
+                    (day, day, code),
+                )
+            )
+        else:
+            sectors = dict(c.execute("SELECT code,industry FROM constituents WHERE day=?", (day,)))
         for h in HORIZONS:
             result, group = totals[h], values[h]
             if i + h >= len(days) or (intraday and days[i + h] == today):

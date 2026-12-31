@@ -44,8 +44,8 @@
         smooth: false,
         showSymbol: true,
         symbolSize: 6,
-        itemStyle: { color: '#74bcff' },
-        lineStyle: { width: 2, color: '#74bcff' },
+        itemStyle: { color: 'var(--blue)' },
+        lineStyle: { width: 2, color: 'var(--blue)' },
       },
       {
         name: '涨超 5%',
@@ -54,8 +54,8 @@
         smooth: false,
         showSymbol: true,
         symbolSize: 6,
-        itemStyle: { color: '#ffc45e' },
-        lineStyle: { width: 2, color: '#ffc45e' },
+        itemStyle: { color: 'var(--gold)' },
+        lineStyle: { width: 2, color: 'var(--gold)' },
       },
     ],
   }))

@@ -11,8 +11,16 @@ from app.config import settings
 MIGRATIONS = Path(__file__).with_name("migrations")
 
 
+_generation = object()
+
+
+def revision():
+    return settings.database_path, _generation
+
+
 @contextmanager
 def connection() -> Iterator[sqlite3.Connection]:
+    global _generation
     conn = sqlite3.connect(settings.database_path, timeout=20)
     try:
         conn.row_factory = sqlite3.Row
@@ -20,6 +28,9 @@ def connection() -> Iterator[sqlite3.Connection]:
         with conn:
             yield conn
     finally:
+        if conn.total_changes:
+            # Invalidate even after partial commits followed by an error.
+            _generation = object()
         conn.close()
 
 

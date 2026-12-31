@@ -4,9 +4,15 @@
   import { candidates, normalize, type Stock } from '../symbols'
   let {
     initial = '',
+    inline = false,
     onPick,
     onEdit,
-  }: { initial?: string; onPick?: (value: string) => void; onEdit?: () => void } = $props()
+  }: {
+    initial?: string
+    inline?: boolean
+    onPick?: (value: string) => void
+    onEdit?: () => void
+  } = $props()
   const stocks = resource<Stock[]>(() => '/api/v1/symbols', 120000)
   let input = $state(''),
     selected = $state(''),
@@ -55,7 +61,7 @@
         }
       }}
     />
-    <Combobox.Portal>
+    <Combobox.Portal disabled={inline}>
       <Combobox.Content class="stockOptions" sideOffset={4} align="start">
         {#each options as stock (stock.code)}
           <Combobox.Item value={stock.code} label={stock.code}

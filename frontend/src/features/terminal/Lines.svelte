@@ -8,7 +8,7 @@
   label={lines.map((x) => x[0]).join(' / ')}
   height={265}
   option={{
-    color: ['#62e5c1', '#f6b651'],
+    color: ['var(--accent)', 'var(--gold)'],
     tooltip: { trigger: 'axis', confine: true },
     legend: { textStyle: legendText },
     grid: { top: 36, left: 50, right: 28, bottom: 36 },

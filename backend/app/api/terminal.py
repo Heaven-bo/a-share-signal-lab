@@ -3,6 +3,7 @@ from datetime import date
 from fastapi import APIRouter, Query
 
 from app.api.contracts import Build, Symbol
+from app.api.snapshot import snapshot
 from app.services import terminal as service
 
 router = APIRouter(prefix="/api/v1", tags=["terminal"])
@@ -19,6 +20,7 @@ def symbols():
 
 
 @router.get("/cycle")
+@snapshot
 def cycle():
     return service.cycle()
 

@@ -34,12 +34,18 @@ export function resource<T>(key: () => string, interval: number | ((v: T | null)
         if (!controller.signal.aborted) {
           loading = false
           const delay = typeof interval === 'function' ? interval(data) : interval
-          if (delay > 0) timer = window.setTimeout(load, delay)
+          if (delay > 0 && !document.hidden) timer = window.setTimeout(load, delay)
         }
       }
     }
+    function visibility() {
+      if (document.hidden) clearTimeout(timer)
+      else if (!loading && interval) void load()
+    }
+    document.addEventListener('visibilitychange', visibility)
     void load()
     return () => {
+      document.removeEventListener('visibilitychange', visibility)
       controller.abort()
       clearTimeout(timer)
     }

@@ -1,137 +1,348 @@
-.briefGrid,
-.studyCards {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: 24px;
+.snapshot {
+  font-size: 13px;
+  margin: 0 0 14px;
+  color: var(--muted);
 }
-.briefGrid {
-  margin-top: 22px;
-  font-size: 14px;
+.snapshot a,
+.trendValue a,
+.metric span,
+.metric p,
+.brief > .labrow a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
-.briefGrid aside {
-  padding: 0 20px;
-  border-left: 1px solid #24384e;
+.snapshot a {
+  color: var(--text);
 }
-.briefGrid h3 {
-  font-size: 16px;
-  margin: 8px 0;
+.snapshot svg,
+.metric p svg {
+  color: var(--accent);
 }
-.briefGrid h3:not(:first-child) {
-  margin-top: 26px;
+.metrics {
+  margin: 0 0 var(--space);
+  gap: var(--space);
 }
-.brief a {
-  text-underline-offset: 4px;
-  font-size: 14px;
+.metric {
+  color: var(--ink);
+  min-width: 0;
+  padding: 16px 20px;
 }
-.briefHit a {
-  font-size: 16px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.briefHit a:hover {
-  text-decoration: underline;
-}
-.brief small,
-.study small {
-  color: #a2bad7;
-  font-size: 12px;
-  font-weight: 400;
-}
-.briefHit,
-.flowItem {
-  border-top: 1px solid #25394e;
-  line-height: 1.8;
-  padding: 8px 0;
-  color: #bbcee4;
+.metric p {
+  margin: 0;
+  justify-content: space-between;
+  color: var(--text);
   font-size: 13px;
 }
-.briefHit strong {
-  font-size: 15px;
+.metric strong {
+  display: block;
+  font-size: clamp(23px, 2.2vw, 33px);
+  letter-spacing: -0.03em;
+  line-height: 1.45;
+  margin: 5px 0;
 }
-.briefHit details {
-  margin: 6px 0;
+.metric span,
+.metric em {
+  font-size: 12px;
+  color: var(--muted);
+  font-style: normal;
+  letter-spacing: 0;
+  font-weight: 450;
+}
+.metric em {
+  margin-left: 5px;
+}
+a.metric span {
+  color: var(--accent);
+}
+.trendValue {
+  justify-content: flex-start;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.trendValue b {
+  font-size: 25px;
+  color: var(--accent);
+}
+.trendValue a {
+  margin-left: auto;
+}
+.plot {
+  position: relative;
+  margin: 15px 6px 8px 34px;
+  height: clamp(120px, 15vh, 185px);
+  border-block: 1px solid var(--line);
+  color: var(--accent);
+  background: linear-gradient(
+    to bottom,
+    transparent calc(50% - 0.5px),
+    var(--line) calc(50% - 0.5px) calc(50% + 0.5px),
+    transparent calc(50% + 0.5px)
+  );
+}
+.plot svg,
+.plot input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+}
+.plot input {
+  opacity: 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.plot:focus-within {
+  outline: 1px dotted var(--accent);
+}
+.ticks,
+.times {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+}
+.ticks {
+  flex-direction: column;
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  left: -34px;
+  text-align: right;
+  width: 26px;
+}
+.times {
+  margin: 14px 0 0 32px;
+}
+.track {
+  position: absolute;
+  height: 100%;
+  border-left: 1px dashed currentColor;
+}
+.track i {
+  position: absolute;
+  transform: translate(-55%, -50%);
+  border: 2px solid var(--surface);
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px var(--tint);
+}
+.briefGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(245px, 1fr);
+  gap: 24px;
+  margin-top: 16px;
+}
+.briefGrid > div {
+  min-width: 0;
+}
+.briefGrid aside {
+  border-left: 1px solid var(--line);
+  padding-left: 24px;
+}
+.briefGrid aside .labrow {
+  gap: 6px;
+  font-size: 13px;
+  margin: 12px 0;
+}
+.briefGrid h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.briefGrid h3:not(:first-child) {
+  margin-top: 28px;
+}
+.regime {
+  vertical-align: middle;
+}
+.sectorTrack {
+  flex: 0 0 100%;
+  background: var(--fall);
+  height: 5px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.sectorTrack i {
+  display: block;
+  background: var(--rise);
+  height: 100%;
 }
 .brief .focusTabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
 }
-.brief .focusTabs button {
-  padding: 10px 3px;
-  height: 100%;
+.focusTabs button {
+  justify-content: space-between;
+  font-size: 13px;
+  gap: 4px;
 }
-.brief .focusTabs b {
-  display: block;
-  font-size: 22px;
-  margin-top: 4px;
+.focusTabs b {
+  font-size: 19px;
 }
-.study select {
-  padding: 8px;
-  border-radius: 6px;
-  color: #deecff;
-  background: #162d47;
-  border: 1px solid #2d4a67;
+.briefHit,
+.flowItem {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.85;
 }
-.studyCards {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+.briefHit .labrow {
+  font-size: 16px;
+}
+.briefHit .labrow a {
+  font-weight: 650;
+  color: var(--ink);
+}
+.briefHit .labrow a:hover {
+  color: var(--accent);
+}
+.briefHit summary {
+  padding: 3px 0;
+  font-size: 12px;
+}
+.briefHit details p {
+  background: var(--soft);
+  padding: 12px;
+  border-radius: 10px;
+}
+.brief .eyebrow {
+  letter-spacing: 0;
 }
 .studyCards article {
-  padding: 14px;
-  background: #12273f;
-  border-radius: 10px;
-  line-height: 1.8;
-  font-size: 13px;
-  overflow-wrap: anywhere;
+  line-height: 2;
 }
-.studyCards b {
+.studyCards article > strong {
   display: block;
-  font-size: 23px;
-  color: #f4faff;
+  font-size: 15px;
 }
-.moreStats > summary {
-  padding: 16px 0;
-  color: #94cce8;
-  cursor: pointer;
+.studyCards article > b {
+  font-size: 24px;
 }
-@media (max-width: 1000px) {
-  .studyCards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 1060px) {
+  .metric {
+    padding: 14px;
+  }
+  .metrics {
+    gap: 9px;
+  }
+  .briefGrid {
+    gap: 14px;
+  }
+  .briefGrid aside {
+    padding-left: 14px;
+  }
+  .focusTabs button {
+    flex-direction: column;
+    padding-inline: 4px;
   }
 }
-@media (max-width: 780px) {
+@media (max-width: 940px) {
   .briefGrid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-    margin-top: 12px;
+    grid-template-columns: 1fr;
   }
   .briefGrid aside {
     border: 0;
-    border-top: 1px solid #25394e;
-    padding: 12px 0;
+    border-top: 1px solid var(--line);
+    padding: 18px 0 0;
   }
-  .brief summary,
+  .metric p svg {
+    display: none;
+  }
+  .metric {
+    padding: 12px;
+  }
+  .metric strong {
+    font-size: 21px;
+  }
+}
+@media (max-width: 760px) {
+  .metric p svg {
+    display: block;
+    width: 16px;
+  }
+  .metric strong {
+    font-size: 23px;
+  }
+  .metric p,
+  .metric span {
+    font-size: 12px;
+  }
+  .snapshot {
+    font-size: 11px;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+  .snapshot a {
+    min-height: 26px;
+  }
+  .trend header {
+    gap: 4px;
+  }
+  .trendValue {
+    gap: 6px;
+  }
+  .trendValue b {
+    font-size: 20px;
+  }
+  .trendValue a {
+    font-size: 11px;
+  }
+  .plot {
+    height: 112px;
+  }
+  .times {
+    font-size: 10px;
+  }
+  .briefHit summary,
   .brief a,
   .study summary {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
-  .briefHit .labrow {
-    padding: 0;
-  }
-  .briefHit details {
-    margin: 0;
+    min-height: 42px;
+    line-height: 42px;
   }
   .brief .focusTabs button {
     font-size: 12px;
-    padding: 8px 0;
+    gap: 0;
+    padding: 6px 1px;
   }
-  .brief .focusTabs b {
-    font-size: 18px;
+  .brief .labrow {
+    gap: 4px 8px;
+  }
+  .brief > .labrow > .eyebrow {
+    font-size: 11px;
+  }
+  .brief .labrow > a {
+    font-size: 13px;
+  }
+  .briefHit .labrow > a {
+    font-size: 15px;
   }
 }
-@media (max-width: 520px) {
-  .studyCards {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 390px) {
+  .times span:nth-child(even) {
+    display: none;
+  }
+  .trendValue a {
+    display: none;
+  }
+  .metric p svg {
+    display: none;
+  }
+  .trend .segmented button {
+    padding-inline: 6px;
+  }
+  .metric strong {
+    font-size: 21px;
+  }
+  .plot {
+    margin-left: 24px;
   }
 }

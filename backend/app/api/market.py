@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.api.contracts import Status
 from app.api.dependencies import get_collector
+from app.api.snapshot import snapshot
 from app.config import settings
 from app.jobs.collector import MarketCollector
 from app.models.predictive_model import predictions
@@ -10,17 +11,25 @@ from app.services.market.active import active_cap_insight
 from app.services.market.insight import market_insight
 from app.services.market.leaders import dragon_picks
 from app.services.market.micro import micro_cap_insight
-from app.services.market.overview import dashboard, stock_signals
+from app.services.market.overview import dashboard, overview, stock_signals
 
 router = APIRouter(prefix="/api/v1", tags=["market"])
 
 
+@router.get("/overview")
+@snapshot
+def get_overview():
+    return overview()
+
+
 @router.get("/dashboard")
+@snapshot
 def get_dashboard(window: int = Query(default=20, ge=2, le=250)) -> dict:
     return dashboard(window)
 
 
 @router.get("/stocks")
+@snapshot
 def get_stocks(
     category: str = Query(default="all", pattern="^(all|limit_up|gainers_5)$"),
     limit: int = Query(default=100, ge=1, le=500),
@@ -29,11 +38,13 @@ def get_stocks(
 
 
 @router.get("/dragon-picks")
+@snapshot
 def get_dragon_picks() -> dict:
     return dragon_picks()
 
 
 @router.get("/micro-cap")
+@snapshot
 def get_micro_cap(
     threshold_billion: float = Query(default=50.0, ge=1.0, le=200.0),
     top_n: int = Query(default=10, ge=5, le=30),
@@ -42,6 +53,7 @@ def get_micro_cap(
 
 
 @router.get("/active-cap")
+@snapshot
 def get_active_cap(
     window: int = Query(default=20, ge=5, le=60),
     top_n: int = Query(default=10, ge=5, le=20),
@@ -70,11 +82,13 @@ async def refresh_now(collector: MarketCollector = Depends(get_collector)) -> di
 
 
 @router.get("/predictions")
+@snapshot
 def get_predictions() -> dict:
     return predictions()
 
 
 @router.get("/market-insight")
+@snapshot
 def get_market_insight() -> dict:
     return market_insight()
 

@@ -1,16 +1,19 @@
 from fastapi import APIRouter, Query
 
+from app.api.snapshot import snapshot
 from app.services import evidence as service
 
 router = APIRouter(prefix="/api/v1", tags=["evidence"])
 
 
 @router.get("/brief")
+@snapshot
 def get_brief():
     return service.get_brief()
 
 
 @router.get("/study")
+@snapshot
 def get_study(
     w: int = 5,
     code: str = Query("", pattern="^([0-9]{6})?$"),
@@ -21,5 +24,6 @@ def get_study(
 
 
 @router.get("/profile")
+@snapshot
 def profile(code: str = Query(pattern="^[0-9]{6}$"), w: int = 5):
     return service.profile(code, w)

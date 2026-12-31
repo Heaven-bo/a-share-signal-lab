@@ -37,7 +37,7 @@
       </p>
       <a href="#quality">采集质量 ↗</a>
     </div>
-    <h2>主板{d.regime} · {d.breadth}% 的股票上涨</h2>
+    <h2>盘中异动 <span class="regime">{d.regime}</span></h2>
     <p>
       {d.delta == null ? '缺少同源 15 分钟对照' : '较 15 分钟前 ' + pct(d.delta, ' 个百分点')} · {d.total}
       家采样，{d.eligible} 家可判断 5 分钟异动
@@ -98,7 +98,10 @@
       <aside>
         <h3>行业异动 <small>近 15 分钟</small></h3>
         {#each d.sectors as s}<div class="labrow">
-            <strong>{s.industry}</strong><span>上冲 {s.up} 家 · 下挫 {s.down} 家</span>
+            <strong>{s.industry}</strong><span
+              ><span class="rise">↑ {s.up}</span> <span class="fall">↓ {s.down}</span></span
+            >
+            <div class="sectorTrack"><i style:width={(100 * s.up) / (s.up + s.down) + '%'}></i></div>
           </div>{/each}
         {#if !d.sectors.length}<p>尚无两股同向触发的行业。</p>{/if}
         <h3>主力净额变化 <small>近 5 分钟</small></h3>

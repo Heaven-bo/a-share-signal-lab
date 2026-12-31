@@ -36,12 +36,23 @@ def bars(code: str):
         return repository.bars(c, code)
 
 
+def _frame_entry(blob: bytes, code: str):
+    """pack() writes a flat map of six-digit codes to arrays, with no spaces."""
+    raw = zlib.decompress(blob).decode("utf-8")
+    key = f'"{code}":'
+    pos = raw.find(key)
+    if pos >= 0 and raw.startswith("[", pos + len(key)):
+        return json.JSONDecoder().raw_decode(raw, pos + len(key))[0]
+    # Accept earlier encodings with whitespace or escaped keys.
+    return json.loads(raw).get(code)
+
+
 def minutes(day: str, code: str):
     """Per-stock playback from the permanent archive, including expired raw samples."""
     result = []
     with connection() as c:
         for m, blob in repository.frames(c, day):
-            value = json.loads(zlib.decompress(blob)).get(code)
+            value = _frame_entry(blob, code)
             if value:
                 sec, pct, amount, net, source, *speed = value
                 result.append(

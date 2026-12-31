@@ -2,12 +2,14 @@ from fastapi import APIRouter, Depends, Query
 
 from app.api.contracts import Accepted, Bar
 from app.api.dependencies import require_action
+from app.api.snapshot import snapshot
 from app.services import research_actions as service
 
 router = APIRouter(prefix="/api/v1/research", tags=["research_actions"])
 
 
 @router.get("")
+@snapshot
 def dashboard(w: int = 1, code: str = Query("", pattern="^([0-9]{6})?$")):
     return service.dashboard(w, code)
 
@@ -28,5 +30,6 @@ def bars(code: str = Query(pattern="^[0-9]{6}$")):
 
 
 @router.get("/minutes")
+@snapshot
 def minutes(day: str = Query(pattern="^\\d{4}-\\d{2}-\\d{2}$"), code: str = Query(pattern="^[0-9]{6}$")):
     return service.minutes(day, code)

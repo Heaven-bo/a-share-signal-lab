@@ -55,7 +55,7 @@ class Architecture(TestCase):
             self.assertEqual(c.execute("SELECT code FROM favorites").fetchone()[0], "600001")
             self.assertEqual(c.execute("SELECT qty FROM paper WHERE id=5").fetchone()[0], 100)
             self.assertEqual(c.execute("SELECT version FROM lab_runs WHERE id=7").fetchone()[0], "legacy")
-            self.assertEqual(c.execute("SELECT count(*) FROM schema_migrations").fetchone()[0], 2)
+            self.assertEqual(c.execute("SELECT count(*) FROM schema_migrations").fetchone()[0], 3)
             self.assertEqual(c.execute("PRAGMA foreign_keys").fetchone()[0], 1)
 
     def test_migration_rollback(self):

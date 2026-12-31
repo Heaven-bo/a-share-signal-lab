@@ -70,15 +70,15 @@
           type: 'candlestick',
           data: rows.map((r) => [r.open, r.close, r.low, r.high]),
           itemStyle: {
-            color: '#f46973',
+            color: 'var(--rise)',
             color0: '#35c99c',
-            borderColor: '#f46973',
+            borderColor: 'var(--rise)',
             borderColor0: '#35c99c',
           },
           markPoint: {
             symbol: 'circle',
             symbolSize: 8,
-            itemStyle: { color: '#ffc45e' },
+            itemStyle: { color: 'var(--gold)' },
             label: { show: false },
             data: rows.filter((r) => r.hits).map((r) => ({ coord: [r.day, r.high], value: r.hits })),
           },
@@ -99,7 +99,7 @@
           xAxisIndex: 1,
           data: rows.map((r) => ({
             value: r.volume,
-            itemStyle: { color: r.close >= r.open ? '#e76b77' : '#31bb98' },
+            itemStyle: { color: r.close >= r.open ? 'var(--rise)' : 'var(--fall)' },
           })),
         },
       ],

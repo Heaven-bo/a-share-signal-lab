@@ -182,6 +182,7 @@ def process(day, m):
 
 def report(w, code):
     with connection() as c:
+        c.execute("BEGIN")
         row = c.execute("SELECT * FROM mood ORDER BY day DESC,m DESC LIMIT 1").fetchone()
         day, m = (row["day"], row["m"]) if row else ("", 0)
         condition = " AND code=?" if code else ""
@@ -201,20 +202,27 @@ def report(w, code):
             + " GROUP BY h",
             *params,
         )
-        for event in events:
-            event["returns"] = {}
-            first = c.execute(
-                "SELECT min(m) FROM pulse_log WHERE day=? AND code=? AND w=?",
-                (event["day"], event["code"], w),
-            ).fetchone()[0]
-            event["first"] = first == event["m"]
-            if event["first"]:
-                event["returns"] = dict(
-                    c.execute(
-                        "SELECT h,ret FROM outcomes WHERE day=? AND code=? AND w=?",
-                        (event["day"], event["code"], w),
-                    ).fetchall()
-                )
+        if events:
+            # One indexed lookup per distinct pair inside a single statement.
+            pairs = sorted({(event["day"], event["code"]) for event in events})
+            keys = ",".join("(?,?)" for _ in pairs)
+            summary = {}
+            for day_key, stock, first, horizon, ret in c.execute(
+                f"""WITH recent(d,s) AS (VALUES {keys}),
+                first_hit AS (
+                  SELECT d,s,min(p.m) m FROM recent CROSS JOIN pulse_log p INDEXED BY pulse_code_period
+                  ON p.day=d AND p.code=s AND p.w=? GROUP BY d,s)
+                SELECT d,s,m,h,ret FROM first_hit LEFT JOIN outcomes o
+                ON o.day=d AND o.code=s AND o.w=?""",
+                (*[x for pair in pairs for x in pair], w, w),
+            ):
+                _, returns = summary.setdefault((day_key, stock), (first, {}))
+                if horizon is not None:
+                    returns[horizon] = ret
+            for event in events:
+                first, returns = summary[(event["day"], event["code"])]
+                event["first"] = first == event["m"]
+                event["returns"] = returns if event["first"] else {}
         sectors = query(
             c,
             """WITH series AS (

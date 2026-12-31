@@ -68,7 +68,7 @@
       <p class="eyebrow">SIGNAL LAB / 盘中研究</p>
       <h2>主板异动追踪</h2>
     </div>
-    <div class="labrow">
+    <div class="labrow windows">
       {#each windows as x}<button
           class={w === x ? 'chosen' : ''}
           onclick={() => {
@@ -99,7 +99,7 @@
       {data ? '等待盘中连续采样。已有日线不会生成虚构的分钟记录。' : '正在读取研究数据…'}
     </p>{/if}
   <div class="labrow">
-    <nav>
+    <nav class="researchTabs">
       {#each ['异动时间轴', '板块轮动', '信号验证', '我的自选', '数据管理'] as x}<button
           class={page === x ? 'chosen' : ''}
           onclick={() => (page = x)}>{x}</button
@@ -144,11 +144,14 @@
             {p.day} · {p.n} 次<br />峰值 {p.peak}× · {signed(p.low)} 至 {signed(p.high)} pp
           </div>{/each}
       </div>{/if}
-    <p>
-      最近 60 条 · {w} 分钟成交速度 ≥ 基准 2 倍，涨跌幅变化 ≥ 0.2 个百分点（绝对值）。优先使用近 20 个采集日同一时刻的中位数，少于
-      5 天时用前 3–10 个分钟区间。pp 表示百分点。
-    </p>
-    <div class="table-scroll">
+    <details class="method">
+      <summary>最近 60 条 · 查看触发规则</summary>
+      <p>
+        {w} 分钟成交速度 ≥ 基准 2 倍，涨跌幅变化 ≥ 0.2 个百分点（绝对值）。优先使用近 20 个采集日同一时刻的中位数，少于
+        5 天时用前 3–10 个分钟区间。pp 表示百分点。
+      </p>
+    </details>
+    <div class="table-scroll timeline">
       <table>
         <thead
           ><tr
@@ -160,11 +163,12 @@
         <tbody
           >{#each data.events as e}<tr
               ><td>{e.day} {clock(e.m)}</td><td
-                ><button onclick={() => focus(e.code)}>{e.name} {e.code}</button></td
-              ><td>{e.industry}</td><td>{e.price}</td><td class={e.move > 0 ? 'rise' : 'fall'}
-                >{signed(e.move)}</td
-              ><td>{e.multiple}×</td><td>{e.n >= 5 ? e.n + ' 日同期' : '日内'}</td><td>{net(e.net)}</td
-              ><td>{@render star(e.code)}</td></tr
+                ><button onclick={() => focus(e.code)}>{e.name} <small>{e.code}</small></button></td
+              ><td>{e.industry || '行业未知'}</td><td data-label="信号价">{e.price}</td><td
+                class={e.move > 0 ? 'rise' : 'fall'}>{signed(e.move)}</td
+              ><td data-label="速度">{e.multiple}×</td><td data-label="基准"
+                >{e.n >= 5 ? e.n + ' 日同期' : '日内'}</td
+              ><td data-label="主力净额变化（万）">{net(e.net)}</td><td>{@render star(e.code)}</td></tr
             >{/each}</tbody
         >
       </table>
@@ -217,7 +221,7 @@
       按最近股票池逐只下载未复权历史，3 年最多 750 条/股，5 年最多 1250
       条/股。需要网络和额外存储，重启后继续。暂停后等待当前股票完成。
     </p>
-    <nav>
+    <nav class="researchTabs">
       {#each [3, 5] as y}<button disabled={busy || data.active} onclick={() => post('history?years=' + y)}
           >{y} 年补齐 / 续传</button
         >{/each}<button disabled={busy || !data.active} onclick={() => post('history?action=pause')}

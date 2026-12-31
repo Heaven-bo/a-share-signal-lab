@@ -10,7 +10,7 @@
     style:width={'100%'}
     style:height={58 + 'px'}
     ><polyline
-      stroke="#4de1bc"
+      stroke="var(--accent)"
       stroke-width="2"
       fill="none"
       vector-effect="non-scaling-stroke"
