@@ -22,9 +22,12 @@ def favorite(code: str, add: bool = True):
 
 
 def history(years: int = 3, action: str = "start"):
-    if years not in (3, 5) or action not in ("pause", "start", "retry"):
+    if years not in (3, 5) or action not in ("pause", "start", "retry", "repair", "resume"):
         raise ServiceError(422, "任务参数无效")
     with connection() as c:
+        c.execute("BEGIN IMMEDIATE")
+        if action != "pause" and c.execute("SELECT 1 FROM history_state WHERE active=1").fetchone():
+            raise ServiceError(409, "已有补齐任务运行中")
         if action == "start" and not repository.enqueue(c, years):
             raise ServiceError(409, "请先采集一次主板行情")
         repository.control(c, action)

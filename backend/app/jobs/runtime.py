@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.jobs.history import download_history
 from app.jobs.scheduler import schedule
 from app.jobs.tasks import maintenance
 from app.storage.database import initialize_database
@@ -29,7 +30,12 @@ async def supervise(name: str, job: Callable[[], Awaitable[None]]) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await asyncio.to_thread(initialize_database)
-    jobs = {"collector": app.state.collector.run_forever, "history": maintenance, "models": schedule}
+    jobs = {
+        "collector": app.state.collector.run_forever,
+        "history": download_history,
+        "maintenance": maintenance,
+        "models": schedule,
+    }
     tasks = (
         [asyncio.create_task(supervise(name, job), name=name) for name, job in jobs.items()]
         if app.state.jobs_enabled

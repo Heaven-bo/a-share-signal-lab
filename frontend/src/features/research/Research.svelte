@@ -1,4 +1,5 @@
 <script lang="ts">
+  import History from './History.svelte'
   import Study from '$features/evidence/Study.svelte'
   import StockProfile from '$features/evidence/StockProfile.svelte'
   import Line from '$features/research/Line.svelte'
@@ -211,27 +212,8 @@
             '未推送'}</span
         >{@render star(s.code)}
       </div>{/each}{/if}
-  {#if data && page === '数据管理'}
-    <p>
-      分钟压缩归档 {data.archive_days} 天 · 交易日历截至 {data.calendar || '待同步'} · 历史日线任务{data.active
-        ? '运行中'
-        : '空闲或已暂停'}
-    </p>
-    <p>
-      按最近股票池逐只下载未复权历史，3 年最多 750 条/股，5 年最多 1250
-      条/股。需要网络和额外存储，重启后继续。暂停后等待当前股票完成。
-    </p>
-    <nav class="researchTabs">
-      {#each [3, 5] as y}<button disabled={busy || data.active} onclick={() => post('history?years=' + y)}
-          >{y} 年补齐 / 续传</button
-        >{/each}<button disabled={busy || !data.active} onclick={() => post('history?action=pause')}
-        >暂停</button
-      ><button disabled={busy || data.active} onclick={() => post('history?action=retry')}
-        >重试失败项</button
-      >
-    </nav>
-    {#each data.history as x}<p>
-        {x.years} 年 · {x.state === 'done' ? '已下载' : x.state === 'pending' ? '排队中' : '失败'}
-        {x.n} 股 · {x.records} 条
-      </p>{/each}{/if}
+  {#if page === '数据管理'}
+    {#if data}<p>分钟压缩归档 {data.archive_days} 天 · 交易日历截至 {data.calendar || '待同步'}</p>{/if}
+    <History />
+  {/if}
 </section>

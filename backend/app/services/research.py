@@ -169,6 +169,9 @@ def settle(c, today, full=False):
             """,
                 (h, d, target, target, d),
             )
+        if full:
+            # Release the writer between days during the historical catch-up.
+            c.commit()
 
 
 def process(day, m):

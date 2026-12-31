@@ -169,6 +169,38 @@ const assert=require('node:assert/strict')
   await search.getByRole('option',{name:/生益科技/}).click()
   await page.getByText(/当前个股 · 600183/).waitFor()
   await fits()
+  // Exercise the history controls without making a live vendor request.
+  const historyUrl='**/api/v1/research/history*'
+  let active=false
+  const actions=[]
+  await page.route(historyUrl,r=>{
+    if(r.request().method()==='POST'){
+      const action=new URL(r.request().url()).searchParams.get('action')
+      actions.push(action)
+      active=action!=='pause'
+      return r.fulfill({json:{ok:true}})
+    }
+    return r.fulfill({json:{active,now:10000,current:null,source:null,metadata:null,next_at:10100,
+      speed:8,eta:60,counts:[{years:3,state:'partial',n:12,records:380},{years:3,state:'pending',n:4,records:0},
+        {years:3,state:'failed',n:3,records:0},{years:3,state:'done',n:30,records:22000}],
+      sources:['eastmoney','baostock'].map(name=>({name,cooldown:10100,streak:5,delay:30,last_error:'请求超时',changed:9900})),
+      issues:[{code:'600001',years:3,rows:599,expected:750,state:'partial',first_gap:'2026-10-20',reason:'缺 151 个交易日',attempts:2,source:'baostock'}],
+      errors:[{id:1,code:'600001',attempt:1,reason:'HTTP 429 请求过频',source:'eastmoney',stamp:9950}]}})
+  })
+  await button('数据管理').click()
+  await page.getByText(/首个缺口 2026-10-20/).waitFor()
+  await page.getByText(/最近异常记录/).click()
+  await page.getByText(/HTTP 429/).waitFor()
+  for(const width of [320,390,768,1366]){
+    await page.setViewportSize({width,height:800})
+    await fits()
+  }
+  await button('重试失败项').click()
+  await page.getByText('等待数据源恢复',{exact:true}).waitFor()
+  await button('暂停').click()
+  await button('核验并补缺').click()
+  await button('暂停').waitFor()
+  assert.deepEqual(actions,['retry','pause','repair'])
   assert.deepEqual(errors,[])
  }catch(error){
   console.error('UI failure',page.url(),page.viewportSize(),(await page.locator('body').innerText()).slice(0,1200))

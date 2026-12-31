@@ -11,7 +11,7 @@ import httpx
 from .eastmoney import CN_TZ, _number
 
 logger = logging.getLogger(__name__)
-HISTORY_URL = "http://push2his.eastmoney.com/api/qt/stock/kline/get"
+HISTORY_URL = "https://push2his.eastmoney.com/api/qt/stock/kline/get"
 
 
 @dataclass(frozen=True)
@@ -42,7 +42,7 @@ class EastmoneyHistoryProvider:
 
     @staticmethod
     def _secid(code: str, exchange: str) -> str:
-        return f"1.{code}" if exchange == "SSE" else f"0.{code}"
+        return f"1.{code}" if exchange in ("SSE", "SH") else f"0.{code}"
 
     async def fetch_kline(
         self,
@@ -51,6 +51,9 @@ class EastmoneyHistoryProvider:
         exchange: str,
         industry: str | None,
         days: int,
+        *,
+        start_day: str | None = None,
+        end_day: str | None = None,
     ) -> list[HistoricalQuote]:
         """获取单只股票最近 N 个交易日的日线数据。"""
         end = datetime.now(CN_TZ)
@@ -60,8 +63,8 @@ class EastmoneyHistoryProvider:
             "secid": self._secid(code, exchange),
             "klt": "101",
             "fqt": "0",
-            "beg": start.strftime("%Y%m%d"),
-            "end": end.strftime("%Y%m%d"),
+            "beg": start_day.replace("-", "") if start_day else start.strftime("%Y%m%d"),
+            "end": end_day.replace("-", "") if end_day else end.strftime("%Y%m%d"),
             "lmt": str(days * 2),
             "fields1": "f1,f2,f3,f4,f5,f6",
             "fields2": "f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61",
@@ -79,7 +82,11 @@ class EastmoneyHistoryProvider:
             response = await client.get(HISTORY_URL, params=params)
             response.raise_for_status()
             payload = response.json()
+            if "data" not in payload or payload.get("rc") not in (0, None):
+                raise ValueError("invalid response")
             data = payload.get("data")
+            if data and data.get("code", code) != code:
+                raise ValueError("stock mismatch")
             if not data:
                 logger.warning("东财 K 线无 data：%s %s", code, payload.get("rc"))
                 return []
@@ -121,4 +128,6 @@ class EastmoneyHistoryProvider:
                     )
                 except (ValueError, IndexError):
                     continue
+            if not results:
+                raise ValueError("invalid kline format")
             return results

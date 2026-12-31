@@ -4,6 +4,7 @@ from app.api.contracts import Accepted, Bar
 from app.api.dependencies import require_action
 from app.api.snapshot import snapshot
 from app.services import research_actions as service
+from app.storage.history import status
 
 router = APIRouter(prefix="/api/v1/research", tags=["research_actions"])
 
@@ -17,6 +18,11 @@ def dashboard(w: int = 1, code: str = Query("", pattern="^([0-9]{6})?$")):
 @router.post("/favorite", response_model=Accepted, dependencies=[Depends(require_action)])
 def favorite(code: str = Query(pattern="^[0-9]{6}$"), add: bool = True):
     return service.favorite(code, add)
+
+
+@router.get("/history")
+def history_status():
+    return status()
 
 
 @router.post("/history", response_model=Accepted, dependencies=[Depends(require_action)])

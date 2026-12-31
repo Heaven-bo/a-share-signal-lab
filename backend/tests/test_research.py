@@ -1,5 +1,5 @@
 import asyncio
-from datetime import datetime
+from datetime import datetime, timedelta
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import AsyncMock, patch
@@ -111,7 +111,7 @@ class Research(TestCase):
         client.post(path + "/history?years=5")
         provider.fetch_kline.return_value = [
             SimpleNamespace(
-                trade_date="2020-01-02",
+                trade_date=(datetime.now(CN_TZ).date() - timedelta(days=30)).isoformat(),
                 price=10,
                 volume=2,
                 amount=4,

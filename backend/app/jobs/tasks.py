@@ -7,7 +7,7 @@ from datetime import datetime
 
 import httpx
 
-from app.providers import AkshareHistoryProvider
+from app.jobs.history import history_step as history_step
 from app.providers.eastmoney import CN_TZ
 from app.services.research import HOOK, process, settle
 from app.storage.database import connection
@@ -15,55 +15,6 @@ from app.storage.database import connection
 log = logging.getLogger(__name__)
 
 logging.getLogger("httpx").setLevel(logging.WARNING)
-
-
-async def history_step(provider):
-    with connection() as c:
-        if not c.execute("SELECT 1 FROM history_state WHERE active=1").fetchone():
-            return False
-        job = c.execute("""SELECT code,years FROM history_queue WHERE state='pending' LIMIT 1""").fetchone()
-        if not job:
-            settle(c, datetime.now(CN_TZ).date().isoformat(), full=True)
-            c.execute("UPDATE history_state SET active=0")
-            return False
-        code, years = job
-        name, exchange, industry = c.execute(
-            """SELECT name,exchange,industry FROM market_observations
-            WHERE code=? ORDER BY trade_date DESC LIMIT 1""",
-            (code,),
-        ).fetchone()
-    try:
-        rows = await provider.fetch_kline(code, name, exchange, industry, years * 250 + 1)
-    except Exception:
-        rows = []
-    today = datetime.now(CN_TZ).date().isoformat()
-    data = [
-        (
-            code,
-            r.trade_date,
-            r.open_price,
-            r.high_price,
-            r.low_price,
-            r.price,
-            r.pct_change,
-            r.volume,
-            r.amount,
-        )
-        for r in rows
-        if r.trade_date < today
-        and r.price
-        and math.isfinite(r.price)
-        and r.price > 0
-        and r.volume
-        and r.volume > 0
-    ][-years * 250 :]
-    with connection() as c:
-        c.executemany("INSERT OR REPLACE INTO bars VALUES(?,?,?,?,?,?,?,?,?)", data)
-        c.execute(
-            "UPDATE history_queue SET state=?,rows=? WHERE code=? AND years=?",
-            ("done" if data else "failed", len(data), code, years),
-        )
-    return True
 
 
 def update_calendar():
@@ -94,7 +45,6 @@ def update_index(now):
 
 
 async def maintenance():
-    provider = AkshareHistoryProvider()
     last = index_slot = None
     while True:
         try:
@@ -115,10 +65,9 @@ async def maintenance():
                 except Exception:
                     log.warning("上证指数同步失败，仅使用已缓存的日期")
                 index_slot = slot
-            working = await history_step(provider)
-            await asyncio.sleep(1 if working else 8)
+            await asyncio.sleep(30)
         except Exception:
-            log.exception("历史任务稍后重试")
+            log.exception("日历和指数同步稍后重试")
             await asyncio.sleep(30)
 
 
