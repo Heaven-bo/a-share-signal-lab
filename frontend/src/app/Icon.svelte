@@ -1,6 +1,11 @@
 <script lang="ts">
   let { name, size = 19 }: { name: string; size?: number } = $props()
   const paths: Record<string, string> = {
+    watch: 'M12 2l3 6.5 7 1-5 5 1.2 7-6.2-3.4-6.2 3.4 1.2-7-5-5 7-1z',
+    history: 'M4 5a8 3 0 1 0 16 0 8 3 0 1 0-16 0v14a8 3 0 0 0 16 0V5M4 12a8 3 0 0 0 16 0',
+    back: 'M14 5l-7 7 7 7',
+    time: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
+    menu: 'M3 4h18v16H3z M9 4v16',
     overview: 'M3 3h7v9H3z M14 3h7v5h-7z M3 16h7v5H3z M14 12h7v9h-7z',
     research: 'M2 12h5l3-8 4 16 3-8h5',
     heat: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z M16 16l3 3m0-3-3 3',

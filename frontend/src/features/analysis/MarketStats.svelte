@@ -2,9 +2,21 @@
   import SignalChart from './SignalChart.svelte'
   import SignalTable from './SignalTable.svelte'
   import type { Dashboard } from '../../types'
-  let { data }: { data: Dashboard } = $props()
+  let {
+    data,
+    filter = $bindable('all'),
+    reveal = $bindable(false),
+  }: { data: Dashboard; filter?: 'all' | 'limit' | 'strong'; reveal?: boolean } = $props()
+  let target = $state<HTMLDivElement>()
+  $effect(() => {
+    if (reveal && target) {
+      target.scrollIntoView({ block: 'start' })
+      target.focus({ preventScroll: true })
+      reveal = false
+    }
+  })
   const today = $derived(data.today)
-  let filter = $state<'all' | 'limit' | 'strong'>('all')
+
   function setFilter(v: typeof filter) {
     filter = v
   }
@@ -72,5 +84,7 @@
           </div>{/each}
       </div>
     </section>{/if}
-  <SignalTable signals={data.signals} {filter} {setFilter} />
+  <div class="signalTarget" bind:this={target} tabindex="-1">
+    <SignalTable signals={data.signals} {filter} {setFilter} />
+  </div>
 {/if}

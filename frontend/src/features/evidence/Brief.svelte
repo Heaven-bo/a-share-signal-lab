@@ -9,7 +9,7 @@
   const money = (v: number | null) =>
     v == null ? '缺数据' : Math.abs(v) >= 1e8 ? pct(v / 1e8, ' 亿') : pct(v / 1e4, ' 万')
   const lists = ['low', 'early', 'risk'] as const
-  const labels = ['低位上冲', '其他早期上冲', '下挫风险']
+  const labels = ['低位上冲', '早期上冲', '下挫风险']
 
   const query = resource<Briefing>(() => '/api/v1/brief', 30000)
   const d = $derived(query.data),
@@ -35,7 +35,7 @@
       <p class="eyebrow">
         {stale ? '历史快照' : '最近采样'} · {stamp} 北京时间 · {d.source === 'sina' ? '新浪' : '东财'}
       </p>
-      <a href="#quality">采集质量 ↗</a>
+      <a href="#quality">采集质量 →</a>
     </div>
     <h2>盘中异动 <span class="regime">{d.regime}</span></h2>
     <p>
@@ -57,7 +57,7 @@
             : '首次向上触发时日涨跌幅在 −2% 至 4% 之间，不含 4%。'}{i === 0
             ? ' 触发价处于过去 20 日收盘区间的 35% 及以下。'
             : i === 1
-              ? ' 其中 ' + d.unknown + ' 家位置未知。'
+              ? ' 已排除低位上冲，其中 ' + d.unknown + ' 家位置未知。'
               : ''}
         </p>
         {#each rows as x}<article class="briefHit">
@@ -82,7 +82,7 @@
                 倍，涨跌幅变化 {pct(x.move, ' 个百分点')}。同向共 {x.hits} 个触发分钟，窗口可能重叠。首次窗口主力净额变化
                 {money(x.net)}。
               </p>
-              <a href={'#chart/' + x.code}>查看日 K ↗</a>
+              <a href={'#chart/' + x.code}>查看日 K →</a>
             </details>
           </article>{/each}
         {#if !rows.length}<p>

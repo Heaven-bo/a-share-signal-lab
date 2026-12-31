@@ -42,9 +42,14 @@ export function resource<T>(key: () => string, interval: number | ((v: T | null)
       if (document.hidden) clearTimeout(timer)
       else if (!loading && interval) void load()
     }
+    const refresh = () => {
+      revision++
+    }
+    window.addEventListener('radar:refresh', refresh)
     document.addEventListener('visibilitychange', visibility)
     void load()
     return () => {
+      window.removeEventListener('radar:refresh', refresh)
       document.removeEventListener('visibilitychange', visibility)
       controller.abort()
       clearTimeout(timer)

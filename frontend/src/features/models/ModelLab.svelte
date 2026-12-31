@@ -84,8 +84,8 @@
   {#if data && !cur}<article class="modelBox">
       <h3>尚无研究批次</h3>
       <p>
-        先到 <a href="#research">异动研究 → 数据管理</a> 补齐日线。至少需要 30 家有效股票、200 条训练样本和
-        20 个信号日，每只股票还需连续 21 日收盘数据。下载完成后可手动运行。
+        先到 <a href="#history">数据管理</a> 补齐日线。至少需要 30 家有效股票、200 条训练样本和 20 个信号日，每只股票还需连续
+        21 日收盘数据。下载完成后可手动运行。
       </p>
       <details>
         <summary>{data.factors.length} 个因子</summary>

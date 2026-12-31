@@ -1,5 +1,7 @@
 export const routes = {
   overview: '市场总览',
+  watch: '我的自选',
+  history: '数据管理',
   research: '异动研究',
   heat: '板块热力',
   screen: '条件选股',
@@ -16,7 +18,7 @@ export const routes = {
 }
 export function route(hash: string) {
   const name = hash.slice(1)
-  return /^(?:(?:chart|research)\/[0-9]{6}|study\/(?:low|early|down))$/.test(name) ||
+  return /^(?:(?:chart|research|test)\/[0-9]{6}|study\/(?:low|early|down))$/.test(name) ||
     Object.hasOwn(routes, name)
     ? name
     : 'overview'

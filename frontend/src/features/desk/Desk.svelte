@@ -10,7 +10,6 @@
 </script>
 
 <section class="panel lab desk">
-  <p class="eyebrow">SIGNAL LAB / 主板研究</p>
   {#if name === 'chart'}<Chart code={code || ''} />{:else if name === 'heat'}<MapView
     />{:else if name === 'opening'}<Auction />{:else if name === 'paper'}<Paper
     />{:else if name === 'quality'}<Quality />{:else}<Scanner ladder={name === 'ladder'} />{/if}

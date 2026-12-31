@@ -13,6 +13,7 @@
     <a href={repo + '/releases'}>正式版本与固定配置</a> · <a href={repo + '/actions'}>构建状态与离线包</a>
     · <a href={repo + '/blob/main/CHANGELOG.md'}>更新记录</a>
   </p>
+  <p><a href="#history">数据管理 · 历史补齐、短期回填与同步行业 →</a></p>
   <h3>绿联 Docker 更新与回滚</h3>
   <p>
     先停止项目并备份数据目录。选择目标版本，同时更换 api 和 web

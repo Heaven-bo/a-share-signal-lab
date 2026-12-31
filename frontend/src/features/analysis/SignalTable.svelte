@@ -58,14 +58,21 @@
       >
       <tbody>
         {#each filtered.slice(0, visible) as item (item.code)}<tr>
-            <td><strong>{item.name}</strong><small>{item.code}</small></td> <td>{item.industry}</td>
+            <td
+              ><a href={'#research/' + item.code}
+                ><strong>{item.name}</strong><small>{item.code}</small></a
+              ></td
+            > <td>{item.industry}</td>
             <td
               >{#if item.is_limit_up}<span class="badge limit">当前封板</span
                 >{:else if item.was_limit_up}<span class="badge strong">曾封板</span
                 >{:else if !item.is_gt5}<span class="badge strong">曾涨超 5%</span>{:else}<span
                   class="badge strong">强势</span
                 >{/if}</td
-            > <td>{num(item.price, 2)}</td> <td class="rise">{percent(item.pct_change)}</td>
+            > <td>{num(item.price, 2)}</td>
+            <td class={{ rise: (item.pct_change ?? 0) > 0, fall: (item.pct_change ?? 0) < 0 }}
+              >{percent(item.pct_change)}</td
+            >
             <td>{money(item.amount == null ? null : item.amount / 100000000)}</td>
             <td>{percent(item.turnover_rate)}</td> <td>{formatTime(item.first_seen_at)}</td>
           </tr>{/each}

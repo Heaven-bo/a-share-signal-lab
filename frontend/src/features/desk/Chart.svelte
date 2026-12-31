@@ -1,4 +1,7 @@
 <script lang="ts">
+  import type { Stock } from '$lib/symbols'
+  let identity = $state<Stock>()
+  import StockLinks from '$lib/ui/StockLinks.svelte'
   import StockPicker from '$lib/ui/StockPicker.svelte'
   import Failure from '$lib/ui/Failure.svelte'
   import EChart from '$lib/ui/EChart.svelte'
@@ -16,18 +19,29 @@
   }, 45000)
   const data = $derived(query.data)
   const rows = $derived(data?.slice(-days) || [])
+  const last = $derived(rows.at(-1))
 </script>
 
 <div class="labrow">
-  <h2>个股日 K · {code}</h2>
+  <h2>个股日 K</h2>
   <StockPicker
+    bind:identity
     initial={code}
+    actionLabel="看日 K"
     onPick={(c) => {
       location.hash = 'chart/' + c
     }}
   />
 </div>
 <Failure {query} />
+{#if code}<StockLinks {code} stock={identity} view="chart" />{/if}
+{#if last}
+  <div class="labstats candleStats">
+    {#each [['开盘', last.open], ['最高', last.high], ['最低', last.low], ['收盘 / 最新', last.close]] as [label, value]}
+      <div>{label}<b>{value == null ? '—' : Number(value).toFixed(2)}</b></div>
+    {/each}
+  </div>
+{/if}
 <nav>
   {#each [20, 60, 120, 250] as n}<button class={days === n ? 'chosen' : ''} onclick={() => range(n)}
       >{n} 日</button
@@ -111,5 +125,6 @@
       .reverse()
       .slice(0, 10) as r}<div>{r.day} · {r.hits} 次 · 峰值 {r.peak}×</div>{/each}
   </div>{:else}<p>
-    {code ? '暂无完整日线，可在异动研究中补齐历史。' : '输入名称或股票代码查看日线。'}
+    {#if query.loading}正在读取日线…{:else if code}暂无完整日线。<a href="#history">前往补齐 →</a
+      >{:else}输入名称或股票代码查看日线。{/if}
   </p>{/if}

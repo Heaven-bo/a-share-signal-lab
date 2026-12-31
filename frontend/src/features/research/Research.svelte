@@ -1,5 +1,11 @@
+<script module lang="ts">
+  let researchPeriod = 5
+</script>
+
 <script lang="ts">
-  import History from './History.svelte'
+  import type { Stock } from '$lib/symbols'
+  let identity = $state<Stock>()
+  import StockLinks from '$lib/ui/StockLinks.svelte'
   import Study from '$features/evidence/Study.svelte'
   import StockProfile from '$features/evidence/StockProfile.svelte'
   import Line from '$features/research/Line.svelte'
@@ -16,7 +22,7 @@
   let { route }: { route: string } = $props()
 
   const [mode, arg] = untrack(() => route.split('/'))
-  let w = $state(5),
+  let w = $state(mode === 'study' ? 5 : researchPeriod),
     code = $state(mode === 'research' && arg ? arg : '')
   let page = $state(mode === 'study' ? '信号验证' : '异动时间轴'),
     busy = $state(false),
@@ -35,14 +41,22 @@
   )
   const replay = $derived(replayRequest.data ?? [])
   const error = $derived(message || query.error || pricesRequest.error || replayRequest.error)
+  let direction = $state('全部')
+  const events = $derived(
+    (data?.events || []).filter(
+      (e) =>
+        direction === '全部' ||
+        (direction === '上冲' ? e.move > 0 : direction === '下挫' ? e.move < 0 : watched(e.code)),
+    ),
+  )
   const watched = (v: string) => data?.watch.some((s) => s.code === v)
   function playback(d: string) {
     date = d
   }
   function focus(c: string) {
-    if (c !== code) date = ''
-    code = c
-    page = '异动时间轴'
+    const target = '#research' + (c ? '/' + c : '')
+    if (location.hash !== target) location.hash = target
+    else page = '异动时间轴'
   }
   async function post(path: string) {
     busy = true
@@ -66,14 +80,13 @@
 <section class="panel lab">
   <div class="labrow">
     <div>
-      <p class="eyebrow">SIGNAL LAB / 盘中研究</p>
       <h2>主板异动追踪</h2>
     </div>
     <div class="labrow windows">
       {#each windows as x}<button
           class={w === x ? 'chosen' : ''}
           onclick={() => {
-            w = x
+            researchPeriod = w = x
           }}>{x} 分</button
         >{/each}
     </div>
@@ -103,22 +116,29 @@
     <nav class="researchTabs">
       {#each ['异动时间轴', '板块轮动', '信号验证', '我的自选', '数据管理'] as x}<button
           class={page === x ? 'chosen' : ''}
-          onclick={() => (page = x)}>{x}</button
+          aria-pressed={page === x}
+          onclick={() => {
+            if (x === '数据管理') location.hash = 'history'
+            else if (x === '我的自选') location.hash = 'watch'
+            else page = x
+          }}>{x}</button
         >{/each}
     </nav>
-    <StockPicker initial={code} onPick={focus} />
+    <StockPicker bind:identity initial={code} onPick={focus} />
   </div>
-  {#if code}<div class="labrow">
-      <strong>当前个股 · {code}</strong>{@render star(code)}<button onclick={() => focus('')}
-        >返回全市场</button
-      >
+  {#if code}<StockLinks {code} stock={identity} view="research" />
+    <div class="actions stockActions">
+      {@render star(code)}<button onclick={() => focus('')}>返回全市场</button>
     </div>{/if}
   {#if data && page === '异动时间轴'}
     {#if code}<StockProfile {code} {w} />
       <p>
         历史日线 · 未复权 · {prices.length
           ? prices[0].day + ' 至 ' + prices[prices.length - 1].day + ' · ' + prices.length + ' 条'
-          : '暂无，请在数据管理中补齐'}
+          : pricesRequest.loading
+            ? '正在读取…'
+            : '暂无'}{#if !prices.length && !pricesRequest.loading}
+          <a href="#history">补齐日线 →</a>{/if}
       </p>
       {#if prices.length > 0}<Line values={prices.map((p) => p.close)} />{/if}
       <label
@@ -145,6 +165,15 @@
             {p.day} · {p.n} 次<br />峰值 {p.peak}× · {signed(p.low)} 至 {signed(p.high)} pp
           </div>{/each}
       </div>{/if}
+    <div class="timelineNav">
+      <div class="segmented" role="group" aria-label="异动方向">
+        {#each ['全部', '上冲', '下挫', '仅自选'] as filter}<button
+            aria-pressed={direction === filter}
+            onclick={() => (direction = filter)}>{filter}</button
+          >{/each}
+      </div>
+      <small>显示 {events.length} / {data.events.length} 条</small>
+    </div>
     <details class="method">
       <summary>最近 60 条 · 查看触发规则</summary>
       <p>
@@ -162,7 +191,7 @@
           ></thead
         >
         <tbody
-          >{#each data.events as e}<tr
+          >{#each events as e}<tr
               ><td>{e.day} {clock(e.m)}</td><td
                 ><button onclick={() => focus(e.code)}>{e.name} <small>{e.code}</small></button></td
               ><td>{e.industry || '行业未知'}</td><td data-label="信号价">{e.price}</td><td
@@ -174,7 +203,10 @@
         >
       </table>
     </div>
-    {#if !data.events.length}<p>该范围暂无已记录异动。</p>{/if}{/if}
+    {#if !events.length}<p>
+        {data.events.length ? '当前筛选无匹配记录。' : '该范围暂无已记录异动。'}{#if direction !== '全部'}
+          <button onclick={() => (direction = '全部')}>显示全部</button>{/if}
+      </p>{/if}{/if}
   {#if data && page === '板块轮动'}
     <p>
       全市场 · {w} 分钟 · 至少两股异动，可能方向相反。按最近活跃时间和行业分排列，东财净额为有数据样本在该窗口的变化合计。
@@ -200,20 +232,4 @@
     </div>
     {#if !data.sectors.length}<p>暂无行业异动记录。</p>{/if}{/if}
   {#if page === '信号验证'}<Study {code} {w} initial={mode === 'study' ? arg : ''} />{/if}
-  {#if data && page === '我的自选'}
-    <p>
-      输入代码查档案后点「☆ 自选」。本 NAS 共用名单 · 企业微信推送{data.hook
-        ? '已配置，每只股票冷却 15 分钟'
-        : '未启用，需设置 ALERT_WEBHOOK'}。
-    </p>
-    {#each data.watch as s}<div class="labrow">
-        <button onclick={() => focus(s.code)}>{s.name} {s.code}</button><span
-          >{s.pct_change ?? '—'}% · 本周期最近异动 {s.last ? clock(s.last) : '—'} · {s.state ||
-            '未推送'}</span
-        >{@render star(s.code)}
-      </div>{/each}{/if}
-  {#if page === '数据管理'}
-    {#if data}<p>分钟压缩归档 {data.archive_days} 天 · 交易日历截至 {data.calendar || '待同步'}</p>{/if}
-    <History />
-  {/if}
 </section>

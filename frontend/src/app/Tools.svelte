@@ -2,9 +2,14 @@
   import { Dialog } from 'bits-ui'
   import { onMount } from 'svelte'
   import StockPicker from '$lib/ui/StockPicker.svelte'
+  import { recent, clearRecent } from '$lib/recent'
   import Icon from './Icon.svelte'
   let { openStock }: { openStock: (code: string) => void } = $props()
   let search = $state(false)
+  let viewed = $state(recent())
+  $effect(() => {
+    if (search) viewed = recent()
+  })
   const modes = [
     ['light', '浅色'],
     ['dark', '深色'],
@@ -73,6 +78,29 @@
           openStock(code)
         }}
       />
+      {#if viewed.length}
+        <div class="recentTitle">
+          <h3><Icon name="time" size={16} />最近查看</h3>
+          <button
+            onclick={() => {
+              clearRecent()
+              viewed = []
+            }}>清空</button
+          >
+        </div>
+        <div class="recentItems">
+          {#each viewed as stock}<button
+              onclick={() => {
+                search = false
+                openStock(stock.code)
+              }}>{stock.name}<small>{stock.code}</small></button
+            >{/each}
+        </div>
+      {/if}
+      <div class="finderFoot">
+        <a href="#watch" onclick={() => (search = false)}><Icon name="watch" size={16} /> 我的自选</a
+        ><small>仅在此浏览器保留最近记录</small>
+      </div>
     </Dialog.Content>
   </Dialog.Portal>
 </Dialog.Root>

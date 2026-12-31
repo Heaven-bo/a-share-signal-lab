@@ -346,3 +346,247 @@ a.metric span {
     margin-left: 24px;
   }
 }
+
+.overviewMain {
+  display: grid;
+  grid-template-columns: minmax(0, 1.95fr) minmax(295px, 1fr);
+  gap: var(--space);
+  margin-bottom: var(--space);
+}
+.overviewMain > .panel {
+  margin: 0;
+}
+.overviewMain .trend {
+  display: flex;
+  flex-direction: column;
+}
+.overviewMain .plot {
+  height: auto;
+  min-height: 147px;
+  flex: 1;
+}
+.overviewMain .trend header,
+.focusList header,
+.focusList header > a,
+.freshness,
+.freshness b {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.overviewMain .trend header,
+.focusList header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.focusList {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px;
+}
+.focusList header > a {
+  font-size: 13px;
+}
+.focusRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px 77px;
+  align-items: center;
+  gap: 5px;
+  min-height: 45px;
+  color: var(--text);
+  font-size: 13px;
+}
+.focusRow > *:not(:first-child) {
+  text-align: right;
+}
+.focusRow span,
+.focusRow b {
+  font-weight: 600;
+}
+.focusRow span {
+  color: var(--ink);
+}
+.focusRow small {
+  font-size: 11px;
+  font-weight: 400;
+}
+.focusRow time {
+  color: var(--muted);
+  font-size: 12px;
+}
+.focusRow + .focusRow {
+  border-top: 1px solid var(--line);
+}
+.focusRow.heading {
+  min-height: 34px;
+  margin-top: 6px;
+  font-size: 11px;
+}
+.focusRow.heading span {
+  color: var(--muted);
+  font-weight: 450;
+}
+.focusEmpty,
+.overviewMain .empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+}
+.focusEmpty {
+  font-size: 13px;
+  color: var(--muted);
+  min-height: 135px;
+  flex: 1;
+}
+.freshness {
+  gap: 10px;
+}
+.freshness b {
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: var(--surface-3);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 550;
+}
+.freshness b:before {
+  display: block;
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.freshness b.fresh {
+  color: var(--accent);
+  background: var(--tint);
+}
+button.metric {
+  display: block;
+  text-align: left;
+  font-weight: inherit;
+}
+.metric p svg {
+  width: 27px;
+  height: 27px;
+  background: var(--tint);
+  padding: 5px;
+  border-radius: 8px;
+}
+.metric:first-child p svg {
+  color: var(--rise);
+  background: color-mix(in srgb, var(--rise) 11%, transparent);
+}
+.metric:nth-child(3) p svg {
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 12%, transparent);
+}
+.metric:nth-child(4) p svg {
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 11%, transparent);
+}
+.metric:is(button, a) span {
+  color: var(--accent);
+}
+.metric:is(button, a):hover {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+.metric:is(button, a) span svg {
+  margin-left: auto;
+}
+.focusList a.focusRow:hover {
+  background: var(--soft);
+}
+.signalTarget {
+  scroll-margin-top: 10px;
+}
+.overviewMain .plot {
+  background-image:
+    linear-gradient(to bottom, transparent calc(100% - 1px), var(--line) calc(100% - 1px)),
+    linear-gradient(to right, transparent calc(100% - 1px), var(--soft) calc(100% - 1px));
+  background-size:
+    100% 25%,
+    25% 100%;
+}
+@media (max-width: 1110px) {
+  .overviewMain {
+    grid-template-columns: minmax(0, 1.6fr) minmax(283px, 1fr);
+  }
+  .focusList {
+    padding: 14px;
+  }
+}
+@media (max-width: 970px) {
+  .overviewMain {
+    grid-template-columns: 1fr;
+  }
+  .overviewMain .plot {
+    height: 150px;
+  }
+  .focusRow {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .focusRow small {
+    display: inline;
+    margin-left: 5px;
+  }
+  .focusEmpty {
+    min-height: 100px;
+  }
+  .focusEmpty > svg {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .snapshot {
+    gap: 7px;
+    font-size: 12px;
+  }
+  .focusRow {
+    grid-template-columns: minmax(0, 1fr) 76px 78px;
+    min-height: 48px;
+  }
+  .metric p svg {
+    width: 22px;
+    height: 22px;
+    padding: 4px;
+  }
+  .metric span {
+    font-size: 11.5px;
+  }
+  .focusRow small {
+    display: block;
+    margin: 0;
+  }
+  .focusList header > a {
+    min-height: 42px;
+  }
+  .focusList .segmented button {
+    padding-inline: 9px;
+  }
+  .freshness {
+    gap: 6px;
+  }
+  .overviewMain .plot {
+    min-height: 117px;
+    height: 125px;
+  }
+}
+@media (max-width: 370px) {
+  .metric:is(button, a) span svg {
+    display: none;
+  }
+  .focusRow {
+    grid-template-columns: minmax(0, 1fr) 65px 67px;
+  }
+  .focusList header > a {
+    font-size: 12px;
+  }
+  .focusList .segmented button {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+}

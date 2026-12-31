@@ -14,7 +14,11 @@
 
 <div class="labrow">
   <h2>数据质量</h2>
-  <button onclick={refresh}>重新检查</button>
+  <div class="actions">
+    <a href="#history">历史日线补齐 →</a><button onclick={refresh} disabled={query.loading}
+      >{query.loading ? '检查中…' : '重新检查'}</button
+    >
+  </div>
 </div>
 <Failure {query} />{#if d}
   <p class="readout">
@@ -38,6 +42,12 @@
   <h3>最近采集 · 失败 {d.runs.filter((s) => s.status === 'failed').length} 次</h3>
   {#each d.runs as r, i}<div class="logrow">
       <small>{r.started_at.slice(5, 19).replace('T', ' ')} · {r.source}</small><b
-        class={r.status === 'failed' ? 'rise' : ''}>{r.status} · {r.stock_count}</b
+        class={r.status === 'failed' ? 'rise' : ''}
+        >{(
+          { success: '成功', failed: '失败', running: '采集中', skipped: '已跳过' } as Record<
+            string,
+            string
+          >
+        )[r.status] || r.status} · {r.stock_count} 家</b
       >
     </div>{/each}{/if}

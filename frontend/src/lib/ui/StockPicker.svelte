@@ -1,15 +1,20 @@
 <script lang="ts">
+  import { remember } from '../recent'
   import { Combobox } from 'bits-ui'
   import { resource } from '../resource.svelte'
   import { candidates, normalize, type Stock } from '../symbols'
   let {
     initial = '',
+    identity = $bindable(),
     inline = false,
+    actionLabel = '查档案',
     onPick,
     onEdit,
   }: {
     initial?: string
+    identity?: Stock
     inline?: boolean
+    actionLabel?: string
     onPick?: (value: string) => void
     onEdit?: () => void
   } = $props()
@@ -21,6 +26,9 @@
     input = initial
     selected = initial
   })
+  $effect(() => {
+    identity = initial ? stocks.data?.find((s) => s.code === initial) : undefined
+  })
   const options = $derived(candidates(stocks.data ?? [], input))
   const q = $derived(normalize(input))
   const code = $derived(/^\d{6}$/.test(q) ? q : (options[0]?.code ?? ''))
@@ -28,6 +36,10 @@
     if (!value) return
     input = selected = value
     open = false
+    remember(
+      value,
+      stocks.data?.find((s) => s.code === value),
+    )
     onEdit?.()
     onPick?.(value)
   }
@@ -44,6 +56,9 @@
     allowDeselect={false}
   >
     <Combobox.Input
+      onfocus={(e) => {
+        if (selected) e.currentTarget.select()
+      }}
       aria-label="股票名称或代码"
       placeholder="名称或代码，如 生益"
       autocomplete="off"
@@ -82,6 +97,6 @@
       </Combobox.Content>
     </Combobox.Portal>
   </Combobox.Root>
-  {#if onPick}<button type="button" disabled={!code} onclick={() => choose(code)}>查档案</button>
+  {#if onPick}<button type="button" disabled={!code} onclick={() => choose(code)}>{actionLabel}</button>
   {:else if code}<small>{options[0]?.code === code ? options[0].name : ''} {code}</small>{/if}
 </div>

@@ -36,6 +36,10 @@
     }[]
     errors: { id: number; stamp: number; code: string; source: string; attempt: number; reason: string }[]
   }
+  let showArchive = $state(false)
+  const archive = resource<{ archive_days: number; calendar: string }>(() =>
+    showArchive ? '/api/v1/research?w=5&code=' : '',
+  )
   const endpoint = '/api/v1/research/history'
   const query = resource<Status>(
     () => endpoint,
@@ -69,13 +73,21 @@
   })
   const total = $derived(counts.done + counts.failed + counts.pending + counts.partial)
   const processed = $derived(total - counts.pending)
-  const cooling = $derived(info?.sources.every((s) => s.cooldown > info.now))
-  const locked = $derived(busy || !!info?.current || !!info?.active || !!query.error)
+  const cooling = $derived(!!info?.sources.length && info.sources.every((s) => s.cooldown > info.now))
+  const nextTry = $derived(
+    info && cooling ? Math.max(info.next_at ?? 0, Math.min(...info.sources.map((s) => s.cooldown))) : 0,
+  )
+  let showAll = $state(false)
+  let submitted = $state.raw<Status | null>(null)
+  const sending = $derived(busy || (!!submitted && submitted === info && !query.error))
+  const locked = $derived(sending || !!info?.current || !!info?.active || !!query.error)
   async function control(action: string) {
+    if (sending) return
     busy = true
     message = ''
     try {
       await request(endpoint + '?' + action, { method: 'POST' })
+      submitted = info
       query.reload()
     } catch (e) {
       message = describe(e)
@@ -105,9 +117,15 @@
                 : '未开始'}</b
       >
     </header>
+    {#if cooling && info.active}
+      <div class="cooling" role="status">
+        <strong>数据源均在冷却，预计 {clock(nextTry)} 后自动尝试</strong>
+        <p>队列已保留，无需重复提交。恢复下载后再估算剩余时间。</p>
+      </div>
+    {/if}
     <div class="totals">
-      <strong>已处理 {processed.toLocaleString()} / {total.toLocaleString()} 股</strong>
-      {#if processed}<span>完整率 {((counts.done / processed) * 100).toFixed(1)}%</span>{/if}
+      <strong>队列累计已处理 {processed.toLocaleString()} / {total.toLocaleString()} 股</strong>
+      {#if processed}<span>已处理中的完整率 {((counts.done / processed) * 100).toFixed(1)}%</span>{/if}
     </div>
     <progress aria-label="补齐任务进度" max={total || 1} value={processed}></progress>
     <div class="summary">
@@ -120,7 +138,7 @@
         </div>
       {/each}
     </div>
-    {#if info.active || info.current}
+    {#if (info.active || info.current) && !cooling}
       <p role="status">
         {#if info.current}{source(info.source)} · 正在下载 {info.current}
         {:else if info.next_at}预计 {clock(info.next_at)} 继续
@@ -131,9 +149,10 @@
           · 预计剩余 {duration(info.eta)}{/if}
       </p>
     {/if}
-    <nav aria-label="日线操作">
+    {#if sending}<p role="status">正在更新任务状态…</p>{/if}
+    <nav aria-label="日线操作" class="taskActions">
       {#if info.active}
-        <button disabled={busy} onclick={() => control('action=pause')}>暂停</button>
+        <button disabled={sending} onclick={() => control('action=pause')}>暂停</button>
       {:else}
         {#if counts.pending}<button
             class="chosen"
@@ -153,10 +172,13 @@
         >
       {/if}
     </nav>
-    <p class="note">
-      未复权日线，不含今天。3 年最多 750 个交易日，5 年最多 1,250
-      个。按交易日历、已知上市日期和已确认停牌日核验。暂停会等当前请求结束，重启后保留进度。
-    </p>
+    <details>
+      <summary>补齐范围、核验规则与暂停说明</summary>
+      <p class="note">
+        已处理包含完整、待核验和失败。 未复权日线，不含今天。3 年最多 750 个交易日，5 年最多 1,250
+        个。按交易日历、已知上市日期和已确认停牌日核验。暂停会等当前请求结束，重启后保留进度。
+      </p>
+    </details>
     {#if info.metadata}<p class="attention">{info.metadata}</p>{/if}
     <div class="sources">
       {#each info.sources as s}
@@ -181,9 +203,17 @@
         </article>
       {/each}
     </div>
+    {#if info.errors.length}
+      <details>
+        <summary>最近异常记录 · 北京时间</summary>
+        {#each info.errors as e (e.id)}<p>
+            {clock(e.stamp)} · {e.code} · {source(e.source)} · 第 {e.attempt} 次 · {e.reason}
+          </p>{/each}
+      </details>
+    {/if}
     {#if info.issues.length}
       <h4>待处理明细 <small>最近 {info.issues.length} 股</small></h4>
-      {#each info.issues as i}
+      {#each info.issues.slice(0, showAll ? undefined : 5) as i}
         <div class="issue">
           <div>
             <a href={'#research/' + i.code}>{i.code}</a> · {i.years} 年 · {i.rows} / {i.expected ?? '—'} 条
@@ -197,14 +227,9 @@
           </p>
         </div>
       {/each}
-    {/if}
-    {#if info.errors.length}
-      <details>
-        <summary>最近异常记录 · 北京时间</summary>
-        {#each info.errors as e (e.id)}<p>
-            {clock(e.stamp)} · {e.code} · {source(e.source)} · 第 {e.attempt} 次 · {e.reason}
-          </p>{/each}
-      </details>
+      {#if info.issues.length > 5}<button aria-expanded={showAll} onclick={() => (showAll = !showAll)}
+          >{showAll ? '收起明细' : '展开全部 ' + info.issues.length + ' 条明细'}</button
+        >{/if}
     {/if}
     {#if total}<details>
         <summary>按年限查看记录数</summary>
@@ -214,14 +239,36 @@
           </p>{/each}
       </details>{/if}
   {:else if query.loading}<p>正在读取任务进度…</p>{/if}
+  <details bind:open={showArchive}>
+    <summary>分钟归档与交易日历</summary>
+    <Failure query={archive} />
+    {#if archive.data}<p>
+        分钟压缩归档 {archive.data.archive_days} 天 · 交易日历截至 {archive.data.calendar || '待同步'}
+      </p>{:else if archive.loading}<p>正在读取…</p>{/if}
+    <a href="#quality">检查数据质量 →</a>
+  </details>
 </section>
 
 <style>
   .history {
-    margin-top: 16px;
-    border-top: 1px solid var(--line);
-    padding-top: 18px;
+    font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
+  }
+  .cooling {
+    background: var(--soft);
+    border-left: 3px solid var(--gold);
+    padding: 12px 16px;
+    margin-top: 14px;
+    border-radius: 6px;
+  }
+  .cooling strong {
+    color: var(--gold);
+  }
+  .cooling p {
+    margin: 4px 0 0;
+  }
+  .history nav.taskActions {
+    flex-wrap: wrap;
   }
   header,
   .totals,

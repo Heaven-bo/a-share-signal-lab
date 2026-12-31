@@ -3,6 +3,7 @@
   import StockPicker from '$lib/ui/StockPicker.svelte'
   import type { Replay } from './types'
   import { request } from '$lib/http'
+  let { code = '' }: { code?: string } = $props()
   const sign = (x: number) => (x > 0 ? '+' : '') + x.toFixed(2)
   let result = $state<Replay | null>(null)
   function set(next: typeof result) {
@@ -54,7 +55,7 @@
     }}
   >
     <fieldset disabled={busy} class="params">
-      <div>股票名称或代码<StockPicker onEdit={() => set(null)} /></div>
+      <div>股票名称或代码<StockPicker initial={code} onEdit={() => set(null)} /></div>
       <label
         >策略<select name="strategy"
           ><option value="ma">双均线</option><option value="breakout">区间突破</option></select
